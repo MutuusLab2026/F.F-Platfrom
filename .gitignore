@@ -17,5 +17,7 @@ logs/
 *.exp
 *.tmp
 *.log
+tests/unit/tmp_*.conf
+tests/mockup/generated/*.conf
 .DS_Store
 Thumbs.db
