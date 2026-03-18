@@ -46,14 +46,22 @@ grpc::Status EventBusHost::sendEvent(grpc::ServerContext* /*context*/,
     EventId eventId = static_cast<EventId>(request->event_id());
     Event sentEvent(eventId, request->message());
 
+    int totalQueues = static_cast<int>(eventQueueList_.size());
+    int droppedCount = 0;
     for (auto& eventQueue : eventQueueList_) {
         if (!eventQueue.addEvent(sentEvent)) {
             std::cerr << "WARNING: Queue (ID:" << eventQueue.getId()
                       << ") is full, event dropped" << std::endl;
+            droppedCount++;
         }
     }
     std::cout << "Event Information(ID: " << request->event_id()
               << ", Message: " << request->message() << ")" << std::endl;
+
+    if (totalQueues > 0 && droppedCount == totalQueues) {
+        return grpc::Status(grpc::StatusCode::RESOURCE_EXHAUSTED,
+                            "all queues full, event dropped");
+    }
     return grpc::Status::OK;
 }
 

@@ -33,7 +33,7 @@ void EventBusProxy::unRegister(int64_t componentId) {
     }
 }
 
-void EventBusProxy::sendEvent(const Event& event) {
+bool EventBusProxy::sendEvent(const Event& event) {
     SendEventRequest request;
     request.set_event_id(static_cast<int32_t>(event.getEventId()));
     request.set_message(event.getMessage());
@@ -43,7 +43,9 @@ void EventBusProxy::sendEvent(const Event& event) {
     grpc::Status status = stub_->sendEvent(&context, request, &response);
     if (!status.ok()) {
         std::cerr << "sendEvent failed: " << status.error_message() << std::endl;
+        return false;
     }
+    return true;
 }
 
 EventQueue EventBusProxy::getEventQueue(int64_t componentId) {

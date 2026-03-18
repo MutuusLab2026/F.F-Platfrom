@@ -11,7 +11,7 @@ public:
     LifeCycleMgr();
     ~LifeCycleMgr();
 
-    void loadConfig(const std::string& configPath);
+    bool loadConfig(const std::string& configPath);
     void start();
     void monitor();
     void shutdown();

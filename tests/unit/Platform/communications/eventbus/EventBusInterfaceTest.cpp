@@ -19,8 +19,8 @@ int main() {
     const int64_t id = iface->registerComponent();
     sqa::test::check(tc, id > 0, "registerComponent returns valid id");
 
-    iface->sendEvent(Event(EventId::VehicleLocationUpdate, "msg"));
-    sqa::test::check(tc, mock.sendCalls == 1, "sendEvent dispatches once");
+    const bool sendResult = iface->sendEvent(Event(EventId::VehicleLocationUpdate, "msg"));
+    sqa::test::check(tc, sendResult && mock.sendCalls == 1, "sendEvent returns success and dispatches");
 
     EventQueue queue = iface->getEventQueue(id);
     sqa::test::check(tc, queue.getSize() == 0, "empty queue retrieval succeeds");

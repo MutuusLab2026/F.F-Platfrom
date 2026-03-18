@@ -27,9 +27,10 @@ public:
         queues_.erase(componentId);
     }
 
-    void sendEvent(const Event& event) override {
+    bool sendEvent(const Event& event) override {
         sendCalls++;
         sentEvents.push_back(event);
+        return true;
     }
 
     EventQueue getEventQueue(int64_t componentId) override {

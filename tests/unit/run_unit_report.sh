@@ -236,6 +236,42 @@ for row in "${quality_lines[@]}"; do
   fi
 done
 
+mapfile -t gap_lines < <(
+  python3 - "${ROOT_DIR}" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+gaps = []
+
+eventbus_if = root / "src/Platform/Communications/EventBus/include/Communications/EventBus/EventBusInterface.h"
+feature_h = root / "src/Platform/LifeCycleManager/include/LifeCycleManager/Feature.h"
+lcm_h = root / "src/Platform/LifeCycleManager/include/LifeCycleManager/LifeCycleMgr.h"
+
+def has_pattern(path: Path, pattern: str) -> bool:
+    if not path.exists():
+        return False
+    text = path.read_text(encoding="utf-8", errors="ignore")
+    return re.search(pattern, text, re.MULTILINE) is not None
+
+if not has_pattern(eventbus_if, r"virtual\s+bool\s+sendEvent\s*\(\s*const\s+Event&\s+event\s*\)\s*=\s*0\s*;"):
+    gaps.append("`EventBusInterface::sendEvent()` must return `bool`.")
+
+if not has_pattern(feature_h, r"\bint\s+run\s*\(\s*\)\s*;"):
+    gaps.append("`Feature::run()` must return `int`.")
+
+if not has_pattern(lcm_h, r"\bbool\s+loadConfig\s*\(\s*const\s+std::string&\s+configPath\s*\)\s*;"):
+    gaps.append("`LifeCycleMgr::loadConfig()` must return `bool`.")
+
+if not gaps:
+    print("NO_GAP")
+else:
+    for g in gaps:
+        print(g)
+PY
+)
+
 {
   echo "# Unit Test Report"
   echo
@@ -320,10 +356,13 @@ done
   echo
   echo "## Exception Handling Gap Report"
   echo
-  echo '- `EventBusInterface` has no standard error contract (no error code enum/status object).'
-  echo '- `Feature::run()` has no failure return value, so register failures are not externally observable.'
-  echo '- `EventBusHost::sendEvent()` drops events on full queue with log only; no failure status is returned to caller.'
-  echo '- `LifeCycleMgr::loadConfig()` reports parse/open failures by log only; no explicit error result or exception.'
+  if [[ "${#gap_lines[@]}" -eq 1 && "${gap_lines[0]}" == "NO_GAP" ]]; then
+    echo "- No gap detected in checked interface contracts."
+  else
+    for g in "${gap_lines[@]}"; do
+      echo "- ${g}"
+    done
+  fi
 } >"${REPORT_FILE}"
 
 echo "Report generated: ${REPORT_FILE}"

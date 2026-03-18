@@ -33,11 +33,11 @@ std::string LifeCycleMgr::resolveExecPath(const std::string& execName) {
     return "./" + execName;
 }
 
-void LifeCycleMgr::loadConfig(const std::string& configPath) {
+bool LifeCycleMgr::loadConfig(const std::string& configPath) {
     std::ifstream file(configPath);
     if (!file.is_open()) {
         std::cerr << "[LifeCycleMgr] Failed to open config: " << configPath << std::endl;
-        return;
+        return false;
     }
 
     std::cout << "[LifeCycleMgr] Loading config: " << configPath << std::endl;
@@ -48,7 +48,13 @@ void LifeCycleMgr::loadConfig(const std::string& configPath) {
 
         std::istringstream iss(line);
         std::string key, value;
-        iss >> key >> value;
+        if (!(iss >> key)) continue;
+        if (key[0] == '#') continue;
+
+        if (!(iss >> value)) {
+            std::cerr << "[LifeCycleMgr] Invalid config line: " << line << std::endl;
+            continue;
+        }
 
         if (key == "address") {
             address_ = value;
@@ -61,8 +67,14 @@ void LifeCycleMgr::loadConfig(const std::string& configPath) {
         }
     }
 
+    if (communications_.empty() && features_.empty()) {
+        std::cerr << "[LifeCycleMgr] No processes defined in config." << std::endl;
+        return false;
+    }
+
     std::cout << "[LifeCycleMgr] " << communications_.size() << " communication(s), "
               << features_.size() << " feature(s) loaded.\n" << std::endl;
+    return true;
 }
 
 void LifeCycleMgr::spawnProcess(const std::string& execName) {
@@ -199,7 +211,10 @@ int main(int argc, char* argv[]) {
     if (argc > 1) configPath = argv[1];
 
     sdv::platform::lifecyclemgr::LifeCycleMgr mgr;
-    mgr.loadConfig(configPath);
+    if (!mgr.loadConfig(configPath)) {
+        std::cerr << "[LifeCycleMgr] Config load failed. Aborting." << std::endl;
+        return 1;
+    }
     mgr.start();
     mgr.monitor();
     mgr.shutdown();

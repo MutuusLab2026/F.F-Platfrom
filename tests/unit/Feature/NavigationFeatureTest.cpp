@@ -18,7 +18,7 @@ namespace {
 
 class ThrowingSendBus final : public sqa::test::MockEventBus {
 public:
-    void sendEvent(const Event&) override {
+    bool sendEvent(const Event&) override {
         throw std::runtime_error("send failure");
     }
 };

@@ -37,10 +37,14 @@ void NavigationFeature::execute() {
         log(LogLevel::info, "=== " + std::to_string(i + 1) + "회차 정보 브로드캐스트 ===");
 
         log(LogLevel::info, std::string("차량 위치 전송: ") + locations[i]);
-        eventBus_.sendEvent(Event(EventId::VehicleLocationUpdate, locations[i]));
+        if (!eventBus_.sendEvent(Event(EventId::VehicleLocationUpdate, locations[i]))) {
+            log(LogLevel::warn, "차량 위치 이벤트 전송 실패");
+        }
 
         log(LogLevel::info, std::string("도로 정보 전송: ") + roadInfos[i]);
-        eventBus_.sendEvent(Event(EventId::RoadInfoUpdate, roadInfos[i]));
+        if (!eventBus_.sendEvent(Event(EventId::RoadInfoUpdate, roadInfos[i]))) {
+            log(LogLevel::warn, "도로 정보 이벤트 전송 실패");
+        }
 
         if (i < broadcastCount_ - 1) {
             std::this_thread::sleep_for(std::chrono::seconds(5));
@@ -49,7 +53,9 @@ void NavigationFeature::execute() {
 
     std::this_thread::sleep_for(std::chrono::seconds(2));
     log(LogLevel::info, "운행 종료. 시스템 종료 요청");
-    eventBus_.sendEvent(Event(EventId::QuitTheSystem, "Navigation: 운행 종료"));
+    if (!eventBus_.sendEvent(Event(EventId::QuitTheSystem, "Navigation: 운행 종료"))) {
+        log(LogLevel::error, "시스템 종료 이벤트 전송 실패");
+    }
 }
 
 }  // namespace sdv::feature
@@ -63,7 +69,5 @@ int main(int argc, char* argv[]) {
 
     sdv::platform::communications::eventbus::EventBusProxy proxy(address);
     sdv::feature::NavigationFeature feature(proxy);
-    feature.run();
-
-    return 0;
+    return feature.run();
 }

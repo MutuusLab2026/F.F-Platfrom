@@ -38,11 +38,11 @@ Feature::~Feature() {
     }
 }
 
-void Feature::run() {
+int Feature::run() {
     componentId_ = eventBus_.registerComponent();
     if (componentId_ <= 0) {
         log(LogLevel::error, "EventBus registration failed. Terminating.");
-        return;
+        return 1;
     }
     log(LogLevel::info, "started (ID:" + std::to_string(componentId_) +
         ", PID:" + std::to_string(getpid()) + ")");
@@ -51,6 +51,7 @@ void Feature::run() {
 
     eventBus_.unRegister(componentId_);
     log(LogLevel::info, "stopped");
+    return 0;
 }
 
 void Feature::log(LogLevel level, const std::string& message) {

@@ -13,7 +13,7 @@ public:
 
     virtual int64_t registerComponent() = 0;
     virtual void unRegister(int64_t componentId) = 0;
-    virtual void sendEvent(const Event& event) = 0;
+    virtual bool sendEvent(const Event& event) = 0;
     virtual EventQueue getEventQueue(int64_t componentId) = 0;
 };
 

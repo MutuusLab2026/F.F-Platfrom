@@ -27,7 +27,7 @@ public:
     Feature(const std::string& name, EventBusInterface& eventBus);
     virtual ~Feature();
 
-    void run();
+    int run();
 
     const std::string& getName() const;
     int64_t getComponentId() const;

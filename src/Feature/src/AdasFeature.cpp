@@ -66,7 +66,5 @@ int main(int argc, char* argv[]) {
 
     sdv::platform::communications::eventbus::EventBusProxy proxy(address);
     sdv::feature::AdasFeature feature(proxy);
-    feature.run();
-
-    return 0;
+    return feature.run();
 }

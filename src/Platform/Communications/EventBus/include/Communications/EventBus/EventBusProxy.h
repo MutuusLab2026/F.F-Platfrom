@@ -16,7 +16,7 @@ public:
 
     int64_t registerComponent() override;
     void unRegister(int64_t componentId) override;
-    void sendEvent(const Event& event) override;
+    bool sendEvent(const Event& event) override;
     EventQueue getEventQueue(int64_t componentId) override;
 
 private:

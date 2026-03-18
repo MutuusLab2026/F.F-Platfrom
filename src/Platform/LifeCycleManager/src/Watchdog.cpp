@@ -95,7 +95,5 @@ int main(int argc, char* argv[]) {
 
     sdv::platform::communications::eventbus::EventBusProxy proxy(address);
     sdv::platform::lifecyclemgr::Watchdog watchdog(proxy);
-    watchdog.run();
-
-    return 0;
+    return watchdog.run();
 }
