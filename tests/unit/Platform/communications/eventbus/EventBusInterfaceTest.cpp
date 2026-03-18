@@ -1,5 +1,5 @@
-#include "Communications/EventBus/EventBusInterface.h"
-#include "Communications/EventBus/EventId.h"
+#include "FeatureCommunication/EventBus/EventBusInterface.h"
+#include "FeatureCommunication/EventBus/EventId.h"
 #include "MockEventBus.h"
 #include "TestAssert.h"
 

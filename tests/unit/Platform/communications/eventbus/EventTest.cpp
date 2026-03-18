@@ -1,5 +1,5 @@
-#include "Communications/EventBus/Event.h"
-#include "Communications/EventBus/EventId.h"
+#include "FeatureCommunication/EventBus/Event.h"
+#include "FeatureCommunication/EventBus/EventId.h"
 #include "TestAssert.h"
 
 using namespace sdv::platform::communications::eventbus;

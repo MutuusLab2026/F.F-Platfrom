@@ -19,5 +19,6 @@ logs/
 *.log
 tests/unit/tmp_*.conf
 tests/mockup/generated/*.conf
+tests/mockup/generated/*.cmd
 .DS_Store
 Thumbs.db

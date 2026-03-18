@@ -23,6 +23,8 @@ private:
         bool alive;
     };
 
+    void cleanLogDirectory();
+    void killExistingProcesses();
     void spawnProcess(const std::string& execName);
     void terminateWithTimeout(std::vector<ProcessInfo>& list, const std::string& label);
     std::string resolveExecPath(const std::string& execName);

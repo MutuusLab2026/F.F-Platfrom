@@ -1,5 +1,5 @@
-#include "Communications/EventBus/EventQueue.h"
-#include "Communications/EventBus/EventId.h"
+#include "FeatureCommunication/EventBus/EventQueue.h"
+#include "FeatureCommunication/EventBus/EventId.h"
 #include "TestAssert.h"
 
 #include <stdexcept>

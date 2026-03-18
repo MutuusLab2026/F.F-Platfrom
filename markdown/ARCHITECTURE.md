@@ -79,9 +79,14 @@ Feature 목록은 하드코딩하지 않고 설정 파일에서 읽어온다.
 | **LifeCycleMgr** | Feature 프로세스 생성/종료/모니터링. Event-Bus와 느슨하게 연동. |
 | **Feature (base)** | 기존 소프트웨어를 래핑하는 부모 클래스. 로깅, EventBus 연결 등 공통 기능. |
 | **EventBusInterface** | Event-Bus 추상화 인터페이스. 구현체 교체 가능. |
-| **EventBusHost** | 현재 gRPC 기반 Event-Bus 서버 (교체 대상). `Communications/EventBus/` |
-| **EventBusProxy** | 현재 gRPC 기반 Event-Bus 클라이언트 (교체 대상). `Communications/EventBus/` |
-| **Watchdog** | Feature로서 EventBus를 통해 시스템 건강 상태 감시. |
+| **EventBusHost** | 현재 gRPC 기반 Event-Bus 서버 (교체 대상). `FeatureCommunication/EventBus/` |
+| **EventBusProxy** | 현재 gRPC 기반 Event-Bus 클라이언트 (교체 대상). `FeatureCommunication/EventBus/` |
+| **FeatureController** | Feature로서 EventBus를 통해 시스템 건강 상태 감시 및 Flag 제어 이벤트 기록. |
+| **FeatureEvaluator** | Daemon. SignalReceiver로부터 신호 수신 → EventBus로 flag on/off, kill switch 전송. |
+| **Signal** | SignalReceiver/SignalSender 부모 클래스. HTTP 프로토콜 추상화 + SignalData 엔티티. |
+| **SignalReceiver** | Signal 상속. 외부 센터 → 인바운드 신호 수신. `CenterCommunication/` |
+| **SignalSender** | Signal 상속. 아웃바운드 warning/status → 외부 센터 전송. `CenterCommunication/` |
+| **DataCollector** | Daemon. Feature 로그 파일 수집 및 센터 전송. `CenterCommunication/` |
 
 ## Future Feature Flag Capabilities
 
@@ -96,21 +101,25 @@ Feature 목록은 하드코딩하지 않고 설정 파일에서 읽어온다.
 
 ```
 src/Platform/
-├── Communications/EventBus/    → sdv::platform::communications::eventbus
-│   ├── include/Communications/EventBus/
+├── FeatureCommunication/EventBus/  → sdv::platform::communications::eventbus
+│   ├── include/FeatureCommunication/EventBus/
 │   ├── src/
 │   └── proto/
-└── LifeCycleManager/           → sdv::platform::lifecyclemgr
-    ├── include/LifeCycleManager/
+├── LifeCycleManager/               → sdv::platform::lifecyclemgr
+│   ├── include/LifeCycleManager/
+│   └── src/
+└── CenterCommunication/            → sdv::platform::centercommunication
+    ├── include/CenterCommunication/
     └── src/
 
-src/Feature/                    → sdv::feature
+src/Feature/                        → sdv::feature
 ```
 
 | 네임스페이스 | 역할 | 교체 가능성 |
 |---|---|---|
-| `sdv::platform::communications::eventbus` | gRPC 기반 통신 미들웨어 | **교체 대상** (DDS 등) |
-| `sdv::platform::lifecyclemgr` | Feature 생명주기 관리 | 안정 (변경 최소화) |
+| `sdv::platform::communications::eventbus` | gRPC 기반 Feature 통신 미들웨어 | **교체 대상** (DDS 등) |
+| `sdv::platform::lifecyclemgr` | Feature 생명주기 관리, Flag, FeatureEvaluator | 안정 (변경 최소화) |
+| `sdv::platform::centercommunication` | 외부 센터 연동 (Signal, DataCollector) | 프로토콜 교체 가능 (HTTP 등) |
 | `sdv::feature` | 개별 Feature 구현 | 지속 확장 |
 
 ## Coding Conventions
@@ -118,7 +127,7 @@ src/Feature/                    → sdv::feature
 - **Class names**: PascalCase (e.g., `EventBusHost`)
 - **File names**: PascalCase, matching class name (e.g., `EventBusHost.h`)
 - **Top-level directories**: 소문자 (e.g., `src/`, `tests/`, `config/`, `markdown/`, `logs/`)
-- **Source sub-directories**: PascalCase, 약어 금지 (e.g., `LifeCycleManager`, `Communications/EventBus`)
+- **Source sub-directories**: PascalCase, 약어 금지 (e.g., `LifeCycleManager`, `FeatureCommunication/EventBus`, `CenterCommunication`)
 - **Executable names**: PascalCase (e.g., `SdvPlatform`, `EventBusHost`, `AdasFeature`)
 - **Config files**: PascalCase (e.g., `SdvPlatform.conf`)
 - **Function names**: camelCase (e.g., `sendEvent`)
@@ -131,5 +140,5 @@ src/Feature/                    → sdv::feature
 
 > **디렉토리 네이밍 원칙**: 프로젝트 최상위 디렉토리(`src/`, `tests/`, `config/`, `logs/` 등)는
 > 일반적인 IDE 도구 관례에 따라 **소문자**로 시작한다.
-> 반면 소스 코드 내부의 서브 디렉토리(`src/Platform/Communications/EventBus/` 등)는
+> 반면 소스 코드 내부의 서브 디렉토리(`src/Platform/FeatureCommunication/EventBus/` 등)는
 > 네임스페이스와 일치시키기 위해 **PascalCase**를 사용한다.

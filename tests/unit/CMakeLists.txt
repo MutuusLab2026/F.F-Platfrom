@@ -14,6 +14,10 @@ if(ENABLE_COVERAGE AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(LifeCycleManagerLib PRIVATE --coverage -O0 -g)
         target_link_options(LifeCycleManagerLib PRIVATE --coverage)
     endif()
+    if(TARGET CenterCommunicationLib)
+        target_compile_options(CenterCommunicationLib PRIVATE --coverage -O0 -g)
+        target_link_options(CenterCommunicationLib PRIVATE --coverage)
+    endif()
 endif()
 
 function(add_sqa_unit_test target_name source_file)
@@ -25,9 +29,10 @@ function(add_sqa_unit_test target_name source_file)
             ${CMAKE_SOURCE_DIR}
             ${CMAKE_SOURCE_DIR}/src/Feature/include
             ${CMAKE_SOURCE_DIR}/src/Platform/LifeCycleManager/include
-            ${CMAKE_SOURCE_DIR}/src/Platform/Communications/EventBus/include
-            ${CMAKE_BINARY_DIR}/src/Platform/Communications/EventBus
-            ${CMAKE_BINARY_DIR}/src/Platform/Communications/EventBus/proto
+            ${CMAKE_SOURCE_DIR}/src/Platform/FeatureCommunication/EventBus/include
+            ${CMAKE_SOURCE_DIR}/src/Platform/CenterCommunication/include
+            ${CMAKE_BINARY_DIR}/src/Platform/FeatureCommunication/EventBus
+            ${CMAKE_BINARY_DIR}/src/Platform/FeatureCommunication/EventBus/proto
     )
     add_test(NAME ${target_name} COMMAND ${target_name})
 endfunction()
@@ -75,10 +80,10 @@ add_sqa_unit_test(
 target_link_libraries(unit_lifecycle_mgr PRIVATE LifeCycleManagerLib)
 
 add_sqa_unit_test(
-    unit_watchdog
-    ${CMAKE_CURRENT_SOURCE_DIR}/Platform/lifecyclemgr/WatchdogTest.cpp
+    unit_feature_controller
+    ${CMAKE_CURRENT_SOURCE_DIR}/Platform/lifecyclemgr/FeatureControllerTest.cpp
 )
-target_link_libraries(unit_watchdog PRIVATE LifeCycleManagerLib)
+target_link_libraries(unit_feature_controller PRIVATE LifeCycleManagerLib)
 
 add_sqa_unit_test(
     unit_adas_feature
@@ -97,3 +102,45 @@ add_sqa_unit_test(
     ${CMAKE_CURRENT_SOURCE_DIR}/Feature/NavigationFeatureTest.cpp
 )
 target_link_libraries(unit_navigation_feature PRIVATE LifeCycleManagerLib)
+
+add_sqa_unit_test(
+    unit_flag
+    ${CMAKE_CURRENT_SOURCE_DIR}/Platform/lifecyclemgr/FlagTest.cpp
+)
+target_link_libraries(unit_flag PRIVATE LifeCycleManagerLib)
+
+add_sqa_unit_test(
+    unit_log_data
+    ${CMAKE_CURRENT_SOURCE_DIR}/Platform/lifecyclemgr/LogDataTest.cpp
+)
+target_link_libraries(unit_log_data PRIVATE LifeCycleManagerLib)
+
+add_sqa_unit_test(
+    unit_feature_evaluator
+    ${CMAKE_CURRENT_SOURCE_DIR}/Platform/lifecyclemgr/FeatureEvaluatorTest.cpp
+)
+target_link_libraries(unit_feature_evaluator PRIVATE EventBus LifeCycleManagerLib)
+
+add_sqa_unit_test(
+    unit_signal
+    ${CMAKE_CURRENT_SOURCE_DIR}/Platform/centercommunication/SignalTest.cpp
+)
+target_link_libraries(unit_signal PRIVATE CenterCommunicationLib)
+
+add_sqa_unit_test(
+    unit_signal_receiver
+    ${CMAKE_CURRENT_SOURCE_DIR}/Platform/centercommunication/SignalReceiverTest.cpp
+)
+target_link_libraries(unit_signal_receiver PRIVATE CenterCommunicationLib)
+
+add_sqa_unit_test(
+    unit_signal_sender
+    ${CMAKE_CURRENT_SOURCE_DIR}/Platform/centercommunication/SignalSenderTest.cpp
+)
+target_link_libraries(unit_signal_sender PRIVATE CenterCommunicationLib)
+
+add_sqa_unit_test(
+    unit_data_collector
+    ${CMAKE_CURRENT_SOURCE_DIR}/Platform/centercommunication/DataCollectorTest.cpp
+)
+target_link_libraries(unit_data_collector PRIVATE CenterCommunicationLib)

@@ -5,10 +5,12 @@
 #include <sstream>
 #include <chrono>
 #include <thread>
+#include <cstdlib>
 #include <unistd.h>
 #include <signal.h>
 #include <sys/wait.h>
 #include <sys/stat.h>
+#include <dirent.h>
 #include <linux/limits.h>
 
 namespace sdv::platform::lifecyclemgr {
@@ -105,8 +107,62 @@ void LifeCycleMgr::spawnProcess(const std::string& execName) {
     }
 }
 
+void LifeCycleMgr::killExistingProcesses() {
+    pid_t myPid = getpid();
+
+    auto killByName = [myPid](const std::string& name) {
+        DIR* procDir = opendir("/proc");
+        if (!procDir) return;
+
+        struct dirent* entry;
+        while ((entry = readdir(procDir)) != nullptr) {
+            char* end;
+            long pidVal = strtol(entry->d_name, &end, 10);
+            if (*end != '\0' || pidVal <= 0) continue;
+            if (static_cast<pid_t>(pidVal) == myPid) continue;
+
+            std::string cmdlinePath = "/proc/" + std::string(entry->d_name) + "/cmdline";
+            std::ifstream cmdline(cmdlinePath);
+            if (!cmdline.is_open()) continue;
+
+            std::string cmd;
+            std::getline(cmdline, cmd, '\0');
+
+            if (cmd.find(name) != std::string::npos) {
+                pid_t targetPid = static_cast<pid_t>(pidVal);
+                std::cout << "[LifeCycleMgr] Killing stale process: " << name
+                          << " (PID:" << targetPid << ")" << std::endl;
+                kill(targetPid, SIGKILL);
+                waitpid(targetPid, nullptr, WNOHANG);
+            }
+        }
+        closedir(procDir);
+    };
+
+    std::cout << "[LifeCycleMgr] Checking for stale processes..." << std::endl;
+    for (const auto& c : communications_) killByName(c.execName);
+    for (const auto& f : features_) killByName(f.execName);
+}
+
+void LifeCycleMgr::cleanLogDirectory() {
+    DIR* dir = opendir("logs");
+    if (!dir) return;
+
+    struct dirent* entry;
+    while ((entry = readdir(dir)) != nullptr) {
+        std::string name = entry->d_name;
+        if (name == "." || name == "..") continue;
+        std::string path = "logs/" + name;
+        std::remove(path.c_str());
+    }
+    closedir(dir);
+    std::cout << "[LifeCycleMgr] Cleaned logs/ directory." << std::endl;
+}
+
 void LifeCycleMgr::start() {
     mkdir("logs", 0755);
+    cleanLogDirectory();
+    killExistingProcesses();
 
     std::cout << "==========================================" << std::endl;
     std::cout << " SDV Feature Flag Platform" << std::endl;
@@ -138,10 +194,20 @@ void LifeCycleMgr::monitor() {
         std::cout << "[LifeCycleMgr] --- Process Status ---" << std::endl;
 
         for (auto& c : communications_) {
+            bool wasAlive = c.alive;
             checkProcess(c);
-            std::cout << "[LifeCycleMgr]   [comm] " << c.execName
-                      << " (PID:" << c.pid << ") : "
-                      << (c.alive ? "running" : "stopped") << std::endl;
+
+            if (wasAlive && !c.alive) {
+                std::cerr << "[LifeCycleMgr]   [comm] " << c.execName
+                          << " (PID:" << c.pid << ") died. Restarting..."
+                          << std::endl;
+                c.pid = -1;
+                spawnProcess(c.execName);
+            } else {
+                std::cout << "[LifeCycleMgr]   [comm] " << c.execName
+                          << " (PID:" << c.pid << ") : "
+                          << (c.alive ? "running" : "stopped") << std::endl;
+            }
         }
 
         int featureRunning = 0;

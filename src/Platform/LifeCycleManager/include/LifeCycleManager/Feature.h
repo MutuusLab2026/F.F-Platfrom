@@ -1,10 +1,12 @@
 #pragma once
 
-#include "Communications/EventBus/EventBusInterface.h"
-#include "Communications/EventBus/Event.h"
-#include "Communications/EventBus/EventQueue.h"
+#include "LifeCycleManager/Flag.h"
+#include "FeatureCommunication/EventBus/EventBusInterface.h"
+#include "FeatureCommunication/EventBus/Event.h"
+#include "FeatureCommunication/EventBus/EventQueue.h"
 
 #include <string>
+#include <vector>
 #include <atomic>
 #include <cstdint>
 #include <fstream>
@@ -31,6 +33,8 @@ public:
 
     const std::string& getName() const;
     int64_t getComponentId() const;
+    Flag& getFlag();
+    const Flag& getFlag() const;
 
     static void requestStop();
     static void signalHandler(int signum);
@@ -39,10 +43,12 @@ protected:
     virtual void execute() = 0;
     bool isStopRequested() const;
     void log(LogLevel level, const std::string& message);
+    std::vector<Event> pollEvents();
 
     EventBusInterface& eventBus_;
     std::string name_;
     int64_t componentId_;
+    Flag flag_;
 
 private:
     static std::string normalizeFileName(const std::string& name);

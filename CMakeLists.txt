@@ -24,8 +24,20 @@ add_subdirectory(tests)
 add_executable(SdvPlatform src/Platform/LifeCycleManager/src/LifeCycleMgr.cpp)
 target_include_directories(SdvPlatform PRIVATE src/Platform/LifeCycleManager/include)
 
-add_executable(EventBusHost src/Platform/Communications/EventBus/src/EventBusHost.cpp)
+add_executable(EventBusHost src/Platform/FeatureCommunication/EventBus/src/EventBusHost.cpp)
 target_link_libraries(EventBusHost PRIVATE EventBus)
 
-add_executable(Watchdog src/Platform/LifeCycleManager/src/Watchdog.cpp)
-target_link_libraries(Watchdog PRIVATE LifeCycleManagerLib)
+add_executable(FeatureController src/Platform/LifeCycleManager/src/FeatureController.cpp)
+target_link_libraries(FeatureController PRIVATE LifeCycleManagerLib)
+
+add_executable(FeatureEvaluator src/Platform/LifeCycleManager/src/FeatureEvaluator.cpp)
+target_link_libraries(FeatureEvaluator PRIVATE LifeCycleManagerLib)
+
+add_executable(DataCollector src/Platform/CenterCommunication/src/DataCollectorMain.cpp)
+target_link_libraries(DataCollector PRIVATE CenterCommunicationLib)
+
+add_executable(SignalReceiver src/Platform/CenterCommunication/src/SignalReceiverMain.cpp)
+target_link_libraries(SignalReceiver PRIVATE CenterCommunicationLib)
+
+add_executable(SignalSender src/Platform/CenterCommunication/src/SignalSenderMain.cpp)
+target_link_libraries(SignalSender PRIVATE CenterCommunicationLib)

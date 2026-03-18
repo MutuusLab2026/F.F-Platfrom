@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Communications/EventBus/EventBusInterface.h"
+#include "FeatureCommunication/EventBus/EventBusInterface.h"
 
 #include <cstdint>
 #include <map>

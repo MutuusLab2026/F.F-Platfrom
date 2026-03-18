@@ -16,14 +16,21 @@ REPORT_FILE="${REPORT_DIR}/unit_test_report_${TIMESTAMP}.md"
 RAW_COV_FILE="${ABS_BUILD_DIR}/coverage_src_raw_${TIMESTAMP}.txt"
 
 PUBLIC_HEADERS=(
-  "${ROOT_DIR}/src/Platform/Communications/EventBus/include/Communications/EventBus/Event.h"
-  "${ROOT_DIR}/src/Platform/Communications/EventBus/include/Communications/EventBus/EventQueue.h"
-  "${ROOT_DIR}/src/Platform/Communications/EventBus/include/Communications/EventBus/EventBusInterface.h"
-  "${ROOT_DIR}/src/Platform/Communications/EventBus/include/Communications/EventBus/EventBusProxy.h"
-  "${ROOT_DIR}/src/Platform/Communications/EventBus/include/Communications/EventBus/EventBusHost.h"
+  "${ROOT_DIR}/src/Platform/FeatureCommunication/EventBus/include/FeatureCommunication/EventBus/Event.h"
+  "${ROOT_DIR}/src/Platform/FeatureCommunication/EventBus/include/FeatureCommunication/EventBus/EventQueue.h"
+  "${ROOT_DIR}/src/Platform/FeatureCommunication/EventBus/include/FeatureCommunication/EventBus/EventBusInterface.h"
+  "${ROOT_DIR}/src/Platform/FeatureCommunication/EventBus/include/FeatureCommunication/EventBus/EventBusProxy.h"
+  "${ROOT_DIR}/src/Platform/FeatureCommunication/EventBus/include/FeatureCommunication/EventBus/EventBusHost.h"
   "${ROOT_DIR}/src/Platform/LifeCycleManager/include/LifeCycleManager/Feature.h"
+  "${ROOT_DIR}/src/Platform/LifeCycleManager/include/LifeCycleManager/Flag.h"
+  "${ROOT_DIR}/src/Platform/LifeCycleManager/include/LifeCycleManager/LogData.h"
   "${ROOT_DIR}/src/Platform/LifeCycleManager/include/LifeCycleManager/LifeCycleMgr.h"
-  "${ROOT_DIR}/src/Platform/LifeCycleManager/include/LifeCycleManager/Watchdog.h"
+  "${ROOT_DIR}/src/Platform/LifeCycleManager/include/LifeCycleManager/FeatureEvaluator.h"
+  "${ROOT_DIR}/src/Platform/LifeCycleManager/include/LifeCycleManager/FeatureController.h"
+  "${ROOT_DIR}/src/Platform/CenterCommunication/include/CenterCommunication/Signal.h"
+  "${ROOT_DIR}/src/Platform/CenterCommunication/include/CenterCommunication/SignalReceiver.h"
+  "${ROOT_DIR}/src/Platform/CenterCommunication/include/CenterCommunication/SignalSender.h"
+  "${ROOT_DIR}/src/Platform/CenterCommunication/include/CenterCommunication/DataCollector.h"
   "${ROOT_DIR}/src/Feature/include/Feature/AdasFeature.h"
   "${ROOT_DIR}/src/Feature/include/Feature/EvEnergyFeature.h"
   "${ROOT_DIR}/src/Feature/include/Feature/NavigationFeature.h"
@@ -36,8 +43,15 @@ TEST_BINS=(
   unit_event_bus_proxy
   unit_event_bus_host
   unit_feature_base
+  unit_flag
+  unit_log_data
   unit_lifecycle_mgr
-  unit_watchdog
+  unit_feature_evaluator
+  unit_feature_controller
+  unit_signal
+  unit_signal_receiver
+  unit_signal_sender
+  unit_data_collector
   unit_adas_feature
   unit_ev_energy_feature
   unit_navigation_feature
@@ -55,7 +69,7 @@ fail_count=0
 declare -a failed_tests
 
 for test_bin in "${TEST_BINS[@]}"; do
-  if "${UNIT_BIN_DIR}/${test_bin}" >/dev/null 2>&1; then
+  if (cd "${ABS_BUILD_DIR}" && "${UNIT_BIN_DIR}/${test_bin}" >/dev/null 2>&1); then
     pass_count=$((pass_count + 1))
   else
     fail_count=$((fail_count + 1))
@@ -64,13 +78,26 @@ for test_bin in "${TEST_BINS[@]}"; do
 done
 
 cd "${ABS_BUILD_DIR}"
-gcov src/Platform/Communications/EventBus/CMakeFiles/EventBus.dir/src/Event.cpp.o >"${RAW_COV_FILE}" 2>/dev/null || true
-gcov src/Platform/Communications/EventBus/CMakeFiles/EventBus.dir/src/EventQueue.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
-gcov src/Platform/Communications/EventBus/CMakeFiles/EventBus.dir/src/EventBusProxy.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
+gcov src/Platform/FeatureCommunication/EventBus/CMakeFiles/EventBus.dir/src/Event.cpp.o >"${RAW_COV_FILE}" 2>/dev/null || true
+gcov src/Platform/FeatureCommunication/EventBus/CMakeFiles/EventBus.dir/src/EventQueue.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
+gcov src/Platform/FeatureCommunication/EventBus/CMakeFiles/EventBus.dir/src/EventBusProxy.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
 gcov src/Platform/LifeCycleManager/CMakeFiles/LifeCycleManagerLib.dir/src/Feature.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
+gcov src/Platform/LifeCycleManager/CMakeFiles/LifeCycleManagerLib.dir/src/Flag.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
+gcov src/Platform/LifeCycleManager/CMakeFiles/LifeCycleManagerLib.dir/src/LogData.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
+gcov src/Platform/CenterCommunication/CMakeFiles/CenterCommunicationLib.dir/src/Signal.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
+gcov src/Platform/CenterCommunication/CMakeFiles/CenterCommunicationLib.dir/src/SignalReceiver.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
+gcov src/Platform/CenterCommunication/CMakeFiles/CenterCommunicationLib.dir/src/SignalSender.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
+gcov src/Platform/CenterCommunication/CMakeFiles/CenterCommunicationLib.dir/src/DataCollector.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
 gcov tests/unit/CMakeFiles/unit_event_bus_host.dir/Platform/communications/eventbus/EventBusHostTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
+gcov tests/unit/CMakeFiles/unit_flag.dir/Platform/lifecyclemgr/FlagTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
+gcov tests/unit/CMakeFiles/unit_log_data.dir/Platform/lifecyclemgr/LogDataTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
 gcov tests/unit/CMakeFiles/unit_lifecycle_mgr.dir/Platform/lifecyclemgr/LifeCycleMgrTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
-gcov tests/unit/CMakeFiles/unit_watchdog.dir/Platform/lifecyclemgr/WatchdogTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
+gcov tests/unit/CMakeFiles/unit_feature_evaluator.dir/Platform/lifecyclemgr/FeatureEvaluatorTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
+gcov tests/unit/CMakeFiles/unit_feature_controller.dir/Platform/lifecyclemgr/FeatureControllerTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
+gcov tests/unit/CMakeFiles/unit_signal.dir/Platform/centercommunication/SignalTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
+gcov tests/unit/CMakeFiles/unit_signal_receiver.dir/Platform/centercommunication/SignalReceiverTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
+gcov tests/unit/CMakeFiles/unit_signal_sender.dir/Platform/centercommunication/SignalSenderTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
+gcov tests/unit/CMakeFiles/unit_data_collector.dir/Platform/centercommunication/DataCollectorTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
 gcov tests/unit/CMakeFiles/unit_adas_feature.dir/Feature/AdasFeatureTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
 gcov tests/unit/CMakeFiles/unit_ev_energy_feature.dir/Feature/EvEnergyFeatureTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
 gcov tests/unit/CMakeFiles/unit_navigation_feature.dir/Feature/NavigationFeatureTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
@@ -154,20 +181,34 @@ for test_file in root.glob("tests/unit/**/*Test.cpp"):
     test_case_total += len(re.findall(r"sqa::test::check\s*\(", text))
 
 cpp_to_header = {
-    "src/Platform/Communications/EventBus/src/Event.cpp":
-        root / "src/Platform/Communications/EventBus/include/Communications/EventBus/Event.h",
-    "src/Platform/Communications/EventBus/src/EventQueue.cpp":
-        root / "src/Platform/Communications/EventBus/include/Communications/EventBus/EventQueue.h",
-    "src/Platform/Communications/EventBus/src/EventBusProxy.cpp":
-        root / "src/Platform/Communications/EventBus/include/Communications/EventBus/EventBusProxy.h",
-    "src/Platform/Communications/EventBus/src/EventBusHost.cpp":
-        root / "src/Platform/Communications/EventBus/include/Communications/EventBus/EventBusHost.h",
+    "src/Platform/FeatureCommunication/EventBus/src/Event.cpp":
+        root / "src/Platform/FeatureCommunication/EventBus/include/FeatureCommunication/EventBus/Event.h",
+    "src/Platform/FeatureCommunication/EventBus/src/EventQueue.cpp":
+        root / "src/Platform/FeatureCommunication/EventBus/include/FeatureCommunication/EventBus/EventQueue.h",
+    "src/Platform/FeatureCommunication/EventBus/src/EventBusProxy.cpp":
+        root / "src/Platform/FeatureCommunication/EventBus/include/FeatureCommunication/EventBus/EventBusProxy.h",
+    "src/Platform/FeatureCommunication/EventBus/src/EventBusHost.cpp":
+        root / "src/Platform/FeatureCommunication/EventBus/include/FeatureCommunication/EventBus/EventBusHost.h",
     "src/Platform/LifeCycleManager/src/Feature.cpp":
         root / "src/Platform/LifeCycleManager/include/LifeCycleManager/Feature.h",
+    "src/Platform/LifeCycleManager/src/Flag.cpp":
+        root / "src/Platform/LifeCycleManager/include/LifeCycleManager/Flag.h",
+    "src/Platform/LifeCycleManager/src/LogData.cpp":
+        root / "src/Platform/LifeCycleManager/include/LifeCycleManager/LogData.h",
     "src/Platform/LifeCycleManager/src/LifeCycleMgr.cpp":
         root / "src/Platform/LifeCycleManager/include/LifeCycleManager/LifeCycleMgr.h",
-    "src/Platform/LifeCycleManager/src/Watchdog.cpp":
-        root / "src/Platform/LifeCycleManager/include/LifeCycleManager/Watchdog.h",
+    "src/Platform/LifeCycleManager/src/FeatureEvaluator.cpp":
+        root / "src/Platform/LifeCycleManager/include/LifeCycleManager/FeatureEvaluator.h",
+    "src/Platform/LifeCycleManager/src/FeatureController.cpp":
+        root / "src/Platform/LifeCycleManager/include/LifeCycleManager/FeatureController.h",
+    "src/Platform/CenterCommunication/src/Signal.cpp":
+        root / "src/Platform/CenterCommunication/include/CenterCommunication/Signal.h",
+    "src/Platform/CenterCommunication/src/SignalReceiver.cpp":
+        root / "src/Platform/CenterCommunication/include/CenterCommunication/SignalReceiver.h",
+    "src/Platform/CenterCommunication/src/SignalSender.cpp":
+        root / "src/Platform/CenterCommunication/include/CenterCommunication/SignalSender.h",
+    "src/Platform/CenterCommunication/src/DataCollector.cpp":
+        root / "src/Platform/CenterCommunication/include/CenterCommunication/DataCollector.h",
     "src/Feature/src/AdasFeature.cpp":
         root / "src/Feature/include/Feature/AdasFeature.h",
     "src/Feature/src/EvEnergyFeature.cpp":
@@ -177,26 +218,47 @@ cpp_to_header = {
 }
 
 cpp_to_tests = {
-    "src/Platform/Communications/EventBus/src/Event.cpp": [
+    "src/Platform/FeatureCommunication/EventBus/src/Event.cpp": [
         root / "tests/unit/Platform/communications/eventbus/EventTest.cpp"
     ],
-    "src/Platform/Communications/EventBus/src/EventQueue.cpp": [
+    "src/Platform/FeatureCommunication/EventBus/src/EventQueue.cpp": [
         root / "tests/unit/Platform/communications/eventbus/EventQueueTest.cpp"
     ],
-    "src/Platform/Communications/EventBus/src/EventBusProxy.cpp": [
+    "src/Platform/FeatureCommunication/EventBus/src/EventBusProxy.cpp": [
         root / "tests/unit/Platform/communications/eventbus/EventBusProxyTest.cpp"
     ],
-    "src/Platform/Communications/EventBus/src/EventBusHost.cpp": [
+    "src/Platform/FeatureCommunication/EventBus/src/EventBusHost.cpp": [
         root / "tests/unit/Platform/communications/eventbus/EventBusHostTest.cpp"
     ],
     "src/Platform/LifeCycleManager/src/Feature.cpp": [
         root / "tests/unit/Platform/lifecyclemgr/FeatureTest.cpp"
     ],
+    "src/Platform/LifeCycleManager/src/Flag.cpp": [
+        root / "tests/unit/Platform/lifecyclemgr/FlagTest.cpp"
+    ],
+    "src/Platform/LifeCycleManager/src/LogData.cpp": [
+        root / "tests/unit/Platform/lifecyclemgr/LogDataTest.cpp"
+    ],
     "src/Platform/LifeCycleManager/src/LifeCycleMgr.cpp": [
         root / "tests/unit/Platform/lifecyclemgr/LifeCycleMgrTest.cpp"
     ],
-    "src/Platform/LifeCycleManager/src/Watchdog.cpp": [
-        root / "tests/unit/Platform/lifecyclemgr/WatchdogTest.cpp"
+    "src/Platform/LifeCycleManager/src/FeatureEvaluator.cpp": [
+        root / "tests/unit/Platform/lifecyclemgr/FeatureEvaluatorTest.cpp"
+    ],
+    "src/Platform/LifeCycleManager/src/FeatureController.cpp": [
+        root / "tests/unit/Platform/lifecyclemgr/FeatureControllerTest.cpp"
+    ],
+    "src/Platform/CenterCommunication/src/Signal.cpp": [
+        root / "tests/unit/Platform/centercommunication/SignalTest.cpp"
+    ],
+    "src/Platform/CenterCommunication/src/SignalReceiver.cpp": [
+        root / "tests/unit/Platform/centercommunication/SignalReceiverTest.cpp"
+    ],
+    "src/Platform/CenterCommunication/src/SignalSender.cpp": [
+        root / "tests/unit/Platform/centercommunication/SignalSenderTest.cpp"
+    ],
+    "src/Platform/CenterCommunication/src/DataCollector.cpp": [
+        root / "tests/unit/Platform/centercommunication/DataCollectorTest.cpp"
     ],
     "src/Feature/src/AdasFeature.cpp": [
         root / "tests/unit/Feature/AdasFeatureTest.cpp"
@@ -245,7 +307,7 @@ from pathlib import Path
 root = Path(sys.argv[1])
 gaps = []
 
-eventbus_if = root / "src/Platform/Communications/EventBus/include/Communications/EventBus/EventBusInterface.h"
+eventbus_if = root / "src/Platform/FeatureCommunication/EventBus/include/FeatureCommunication/EventBus/EventBusInterface.h"
 feature_h = root / "src/Platform/LifeCycleManager/include/LifeCycleManager/Feature.h"
 lcm_h = root / "src/Platform/LifeCycleManager/include/LifeCycleManager/LifeCycleMgr.h"
 

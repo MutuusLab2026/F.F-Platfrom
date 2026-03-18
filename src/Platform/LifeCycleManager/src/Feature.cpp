@@ -1,5 +1,7 @@
 #include "LifeCycleManager/Feature.h"
 
+#include "FeatureCommunication/EventBus/EventId.h"
+
 #include <iomanip>
 #include <chrono>
 #include <unistd.h>
@@ -14,10 +16,8 @@ std::atomic<bool> Feature::stopRequested_(false);
 std::string Feature::normalizeFileName(const std::string& name) {
     std::string result;
     for (char c : name) {
-        if (c == ' ') {
-            result += '_';
-        } else {
-            result += static_cast<char>(std::tolower(c));
+        if (c != ' ') {
+            result += c;
         }
     }
     return result;
@@ -26,7 +26,8 @@ std::string Feature::normalizeFileName(const std::string& name) {
 Feature::Feature(const std::string& name, EventBusInterface& eventBus)
     : eventBus_(eventBus)
     , name_(name)
-    , componentId_(-1) {
+    , componentId_(-1)
+    , flag_(name) {
     mkdir("logs", 0755);
     logFilePath_ = "logs/" + normalizeFileName(name) + ".log";
     logFile_.open(logFilePath_, std::ios::out | std::ios::trunc);
@@ -39,13 +40,19 @@ Feature::~Feature() {
 }
 
 int Feature::run() {
+    if (!flag_.isEnabled()) {
+        log(LogLevel::warn, "Flag is OFF. Feature will not start.");
+        return 0;
+    }
+
     componentId_ = eventBus_.registerComponent();
     if (componentId_ <= 0) {
         log(LogLevel::error, "EventBus registration failed. Terminating.");
         return 1;
     }
     log(LogLevel::info, "started (ID:" + std::to_string(componentId_) +
-        ", PID:" + std::to_string(getpid()) + ")");
+        ", PID:" + std::to_string(getpid()) +
+        ", Flag:ON)");
 
     execute();
 
@@ -80,6 +87,41 @@ const std::string& Feature::getName() const {
 
 int64_t Feature::getComponentId() const {
     return componentId_;
+}
+
+Flag& Feature::getFlag() {
+    return flag_;
+}
+
+const Flag& Feature::getFlag() const {
+    return flag_;
+}
+
+std::vector<Event> Feature::pollEvents() {
+    EventQueue queue = eventBus_.getEventQueue(componentId_);
+    std::vector<Event> appEvents;
+
+    while (queue.getSize() > 0) {
+        Event event = queue.getEvent();
+
+        if (event.getEventId() == EventId::FeatureFlagOff &&
+            event.getMessage() == name_) {
+            flag_.disable();
+            log(LogLevel::info, "Flag OFF (by FeatureEvaluator)");
+        } else if (event.getEventId() == EventId::FeatureFlagOn &&
+                   event.getMessage() == name_) {
+            flag_.enable();
+            log(LogLevel::info, "Flag ON (by FeatureEvaluator)");
+        } else if (event.getEventId() == EventId::KillSwitch &&
+                   event.getMessage() == name_) {
+            log(LogLevel::warn, "Kill switch activated (by FeatureEvaluator)");
+            requestStop();
+        } else {
+            appEvents.push_back(event);
+        }
+    }
+
+    return appEvents;
 }
 
 void Feature::requestStop() {

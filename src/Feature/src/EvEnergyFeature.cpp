@@ -1,6 +1,6 @@
 #include "Feature/EvEnergyFeature.h"
-#include "Communications/EventBus/EventBusProxy.h"
-#include "Communications/EventBus/EventId.h"
+#include "FeatureCommunication/EventBus/EventBusProxy.h"
+#include "FeatureCommunication/EventBus/EventId.h"
 
 #include <thread>
 #include <chrono>
@@ -13,7 +13,7 @@ using namespace sdv::platform::lifecyclemgr;
 namespace sdv::feature {
 
 EvEnergyFeature::EvEnergyFeature(EventBusInterface& eventBus)
-    : Feature("EV Energy Manager", eventBus), battery_(85) {}
+    : Feature("EvEnergyFeature", eventBus), battery_(85) {}
 
 void EvEnergyFeature::execute() {
     log(LogLevel::info, "초기 배터리 잔량: " + std::to_string(battery_) + "%");
@@ -22,10 +22,8 @@ void EvEnergyFeature::execute() {
     while (!isStopRequested()) {
         std::this_thread::sleep_for(std::chrono::seconds(1));
 
-        EventQueue eventQueue = eventBus_.getEventQueue(componentId_);
-        while (eventQueue.getSize() > 0) {
-            Event event = eventQueue.getEvent();
-
+        auto events = pollEvents();
+        for (const auto& event : events) {
             switch (event.getEventId()) {
             case EventId::VehicleLocationUpdate:
                 processVehicleLocation(event.getMessage());

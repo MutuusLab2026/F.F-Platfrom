@@ -1,6 +1,6 @@
 #include "Feature/AdasFeature.h"
-#include "Communications/EventBus/EventBusProxy.h"
-#include "Communications/EventBus/EventId.h"
+#include "FeatureCommunication/EventBus/EventBusProxy.h"
+#include "FeatureCommunication/EventBus/EventId.h"
 
 #include <thread>
 #include <chrono>
@@ -12,7 +12,7 @@ using namespace sdv::platform::lifecyclemgr;
 namespace sdv::feature {
 
 AdasFeature::AdasFeature(EventBusInterface& eventBus)
-    : Feature("ADAS Feature", eventBus) {}
+    : Feature("AdasFeature", eventBus) {}
 
 void AdasFeature::execute() {
     log(LogLevel::info, "자율주행 대기 중...");
@@ -20,10 +20,8 @@ void AdasFeature::execute() {
     while (!isStopRequested()) {
         std::this_thread::sleep_for(std::chrono::seconds(1));
 
-        EventQueue eventQueue = eventBus_.getEventQueue(componentId_);
-        while (eventQueue.getSize() > 0) {
-            Event event = eventQueue.getEvent();
-
+        auto events = pollEvents();
+        for (const auto& event : events) {
             switch (event.getEventId()) {
             case EventId::VehicleLocationUpdate:
                 processVehicleLocation(event.getMessage());

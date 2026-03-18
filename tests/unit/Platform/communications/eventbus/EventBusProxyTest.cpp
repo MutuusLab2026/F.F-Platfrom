@@ -1,6 +1,6 @@
-#include "Communications/EventBus/EventBusProxy.h"
-#include "Communications/EventBus/EventId.h"
-#include "Communications/EventBus/EventQueue.h"
+#include "FeatureCommunication/EventBus/EventBusProxy.h"
+#include "FeatureCommunication/EventBus/EventId.h"
+#include "FeatureCommunication/EventBus/EventQueue.h"
 #include "TestAssert.h"
 
 #include <grpcpp/grpcpp.h>

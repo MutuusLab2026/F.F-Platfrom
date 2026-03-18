@@ -1,9 +1,9 @@
-#include "Communications/EventBus/EventBusHost.h"
-#include "Communications/EventBus/EventId.h"
+#include "FeatureCommunication/EventBus/EventBusHost.h"
+#include "FeatureCommunication/EventBus/EventId.h"
 #include "TestAssert.h"
 
 #define main event_bus_host_original_main
-#include "src/Platform/Communications/EventBus/src/EventBusHost.cpp"
+#include "src/Platform/FeatureCommunication/EventBus/src/EventBusHost.cpp"
 #undef main
 
 #include <chrono>

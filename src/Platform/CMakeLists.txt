@@ -1,2 +1,3 @@
-add_subdirectory(Communications/EventBus)
+add_subdirectory(FeatureCommunication/EventBus)
 add_subdirectory(LifeCycleManager)
+add_subdirectory(CenterCommunication)

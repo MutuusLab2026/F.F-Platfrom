@@ -1,7 +1,7 @@
 #include "Feature/NavigationFeature.h"
-#include "Communications/EventBus/EventBusProxy.h"
-#include "Communications/EventBus/EventId.h"
-#include "Communications/EventBus/Event.h"
+#include "FeatureCommunication/EventBus/EventBusProxy.h"
+#include "FeatureCommunication/EventBus/EventId.h"
+#include "FeatureCommunication/EventBus/Event.h"
 
 #include <thread>
 #include <chrono>
@@ -30,7 +30,7 @@ static const char* roadInfos[] = {
 };
 
 NavigationFeature::NavigationFeature(EventBusInterface& eventBus)
-    : Feature("Navigation Feature", eventBus) {}
+    : Feature("NavigationFeature", eventBus) {}
 
 void NavigationFeature::execute() {
     for (int i = 0; i < broadcastCount_ && !isStopRequested(); i++) {

@@ -1,6 +1,6 @@
 #include "Feature/NavigationFeature.h"
-#include "Communications/EventBus/Event.h"
-#include "Communications/EventBus/EventId.h"
+#include "FeatureCommunication/EventBus/Event.h"
+#include "FeatureCommunication/EventBus/EventId.h"
 #include "MockEventBus.h"
 #include "TestAssert.h"
 
