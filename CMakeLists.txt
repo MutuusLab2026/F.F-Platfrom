@@ -33,11 +33,11 @@ target_link_libraries(FeatureController PRIVATE LifeCycleManagerLib)
 add_executable(FeatureEvaluator src/Platform/LifeCycleManager/src/FeatureEvaluator.cpp)
 target_link_libraries(FeatureEvaluator PRIVATE LifeCycleManagerLib)
 
-add_executable(DataCollector src/Platform/CenterCommunication/src/DataCollectorMain.cpp)
+add_executable(DataCollector src/Platform/CenterCommunication/src/DataCollector.cpp)
 target_link_libraries(DataCollector PRIVATE CenterCommunicationLib)
 
-add_executable(SignalReceiver src/Platform/CenterCommunication/src/SignalReceiverMain.cpp)
+add_executable(SignalReceiver src/Platform/CenterCommunication/src/SignalReceiver.cpp)
 target_link_libraries(SignalReceiver PRIVATE CenterCommunicationLib)
 
-add_executable(SignalSender src/Platform/CenterCommunication/src/SignalSenderMain.cpp)
+add_executable(SignalSender src/Platform/CenterCommunication/src/SignalSender.cpp)
 target_link_libraries(SignalSender PRIVATE CenterCommunicationLib)

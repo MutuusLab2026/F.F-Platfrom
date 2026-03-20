@@ -5,6 +5,10 @@
 #include <fstream>
 #include <thread>
 
+#define main signalsender_original_main
+#include "src/Platform/CenterCommunication/src/SignalSender.cpp"
+#undef main
+
 using namespace sdv::platform::centercommunication;
 
 int main() {

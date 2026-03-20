@@ -7,6 +7,10 @@
 #include <fstream>
 #include <thread>
 
+#define main datacollector_original_main
+#include "src/Platform/CenterCommunication/src/DataCollector.cpp"
+#undef main
+
 using namespace sdv::platform::centercommunication;
 
 int main() {
