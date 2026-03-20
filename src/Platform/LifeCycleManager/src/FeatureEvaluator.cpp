@@ -1,4 +1,5 @@
 #include "LifeCycleManager/FeatureEvaluator.h"
+#include "FeatureCommunication/EventBus/EventBusProxy.h"
 
 #include <iostream>
 #include <fstream>
@@ -9,39 +10,22 @@
 
 namespace sdv::platform::lifecyclemgr {
 
-FeatureEvaluator::FeatureEvaluator(const std::string& eventBusAddress,
+FeatureEvaluator::FeatureEvaluator(EventBusInterface& eventBus,
                                    const std::string& inboundPath,
                                    const std::string& outboundPath)
-    : eventBusProxy_(eventBusAddress)
-    , componentId_(-1)
+    : Feature("FeatureEvaluator", eventBus)
     , inboundPath_(inboundPath)
-    , outboundPath_(outboundPath)
-    , running_(false) {}
+    , outboundPath_(outboundPath) {}
 
-void FeatureEvaluator::run() {
-    running_ = true;
+void FeatureEvaluator::execute() {
+    log(LogLevel::info, "started. Inbound: " + inboundPath_ +
+        " Outbound: " + outboundPath_);
 
-    componentId_ = eventBusProxy_.registerComponent();
-    if (componentId_ <= 0) {
-        std::cerr << "[FeatureEvaluator] EventBus registration failed. Exiting." << std::endl;
-        return;
-    }
-
-    std::cout << "[FeatureEvaluator] Started (ID:" << componentId_
-              << "). Inbound: " << inboundPath_
-              << " Outbound: " << outboundPath_ << std::endl;
-
-    while (running_) {
+    while (!isStopRequested()) {
         processSignals();
+        pollEvents();
         std::this_thread::sleep_for(std::chrono::seconds(2));
     }
-
-    eventBusProxy_.unRegister(componentId_);
-    std::cout << "[FeatureEvaluator] Stopped." << std::endl;
-}
-
-void FeatureEvaluator::stop() {
-    running_ = false;
 }
 
 void FeatureEvaluator::processSignals() {
@@ -63,7 +47,7 @@ void FeatureEvaluator::processSignals() {
     for (const auto& cmd : lines) {
         auto firstColon = cmd.find(':');
         if (firstColon == std::string::npos) {
-            std::cerr << "[FeatureEvaluator] Invalid signal format: " << cmd << std::endl;
+            log(LogLevel::warn, "invalid signal format: " + cmd);
             continue;
         }
 
@@ -81,25 +65,25 @@ void FeatureEvaluator::processSignals() {
         } else if (action == "KILL") {
             sendKillSwitch(featureName);
         } else {
-            std::cerr << "[FeatureEvaluator] Unknown action: " << action << std::endl;
+            log(LogLevel::warn, "unknown action: " + action);
         }
     }
 }
 
 bool FeatureEvaluator::sendFlagOn(const std::string& featureName) {
-    std::cout << "[FeatureEvaluator] FLAG_ON -> " << featureName << std::endl;
-    return eventBusProxy_.sendEvent(Event(EventId::FeatureFlagOn, featureName));
+    log(LogLevel::info, "FLAG_ON -> " + featureName);
+    return eventBus_.sendEvent(Event(EventId::FeatureFlagOn, featureName));
 }
 
 bool FeatureEvaluator::sendFlagOff(const std::string& featureName) {
-    std::cout << "[FeatureEvaluator] FLAG_OFF -> " << featureName << std::endl;
-    return eventBusProxy_.sendEvent(Event(EventId::FeatureFlagOff, featureName));
+    log(LogLevel::info, "FLAG_OFF -> " + featureName);
+    return eventBus_.sendEvent(Event(EventId::FeatureFlagOff, featureName));
 }
 
 bool FeatureEvaluator::sendKillSwitch(const std::string& featureName) {
-    std::cout << "[FeatureEvaluator] KILL -> " << featureName << std::endl;
+    log(LogLevel::info, "KILL -> " + featureName);
     sendWarning(featureName, "KillSwitch activated");
-    return eventBusProxy_.sendEvent(Event(EventId::KillSwitch, featureName));
+    return eventBus_.sendEvent(Event(EventId::KillSwitch, featureName));
 }
 
 void FeatureEvaluator::sendWarning(const std::string& target,
@@ -107,38 +91,20 @@ void FeatureEvaluator::sendWarning(const std::string& target,
     std::ofstream out(outboundPath_, std::ios::app);
     if (out.is_open()) {
         out << "WARNING:" << target << ":" << message << std::endl;
-        std::cout << "[FeatureEvaluator] Warning -> SignalSender: "
-                  << target << " " << message << std::endl;
+        log(LogLevel::info, "warning -> SignalSender: " + target + " " + message);
     }
 }
 
 }  // namespace sdv::platform::lifecyclemgr
 
-static std::atomic<bool> shutdownRequested(false);
-
-void featureEvaluatorSignalHandler(int) {
-    shutdownRequested = true;
-}
-
 int main(int argc, char* argv[]) {
-    signal(SIGTERM, featureEvaluatorSignalHandler);
-    signal(SIGINT, featureEvaluatorSignalHandler);
-
     std::string address = "localhost:50051";
     if (argc > 1) address = argv[1];
 
-    sdv::platform::lifecyclemgr::FeatureEvaluator evaluator(address);
+    signal(SIGTERM, sdv::platform::lifecyclemgr::Feature::signalHandler);
+    signal(SIGINT, sdv::platform::lifecyclemgr::Feature::signalHandler);
 
-    std::thread evalThread([&evaluator]() {
-        evaluator.run();
-    });
-
-    while (!shutdownRequested) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    }
-
-    evaluator.stop();
-    evalThread.join();
-
-    return 0;
+    sdv::platform::communications::eventbus::EventBusProxy proxy(address);
+    sdv::platform::lifecyclemgr::FeatureEvaluator evaluator(proxy);
+    return evaluator.run();
 }

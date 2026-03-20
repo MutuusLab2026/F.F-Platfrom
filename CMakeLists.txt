@@ -27,8 +27,8 @@ target_include_directories(SdvPlatform PRIVATE src/Platform/LifeCycleManager/inc
 add_executable(EventBusHost src/Platform/FeatureCommunication/EventBus/src/EventBusHost.cpp)
 target_link_libraries(EventBusHost PRIVATE EventBus)
 
-add_executable(FeatureController src/Platform/LifeCycleManager/src/FeatureController.cpp)
-target_link_libraries(FeatureController PRIVATE LifeCycleManagerLib)
+add_executable(WatchDog src/Platform/LifeCycleManager/src/WatchDog.cpp)
+target_link_libraries(WatchDog PRIVATE LifeCycleManagerLib)
 
 add_executable(FeatureEvaluator src/Platform/LifeCycleManager/src/FeatureEvaluator.cpp)
 target_link_libraries(FeatureEvaluator PRIVATE LifeCycleManagerLib)

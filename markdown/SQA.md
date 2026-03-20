@@ -40,12 +40,5 @@
 
 ## Latest unit run snapshot
 - Run environment: WSL (Linux toolchain)
-- Scope: public interfaces only, no `src/` modifications
-- Result:
-  - `unit_event_public_interface`: PASS
-  - `unit_eventqueue_public_interface`: PASS
-  - `unit_eventbusproxy_public_interface`: PASS
-  - `unit_platform_feature_public_interface`: PASS
-  - `unit_adas_feature_public_interface`: PASS
-  - `unit_evenergy_feature_public_interface`: PASS
-  - `unit_navigation_feature_public_interface`: PASS
+- Scope: full unit suite (`tests/unit/run_unit_report.sh`), public interfaces + failure + **exception** paths where applicable; no `src/` modifications by SQA.
+- Last recorded report: `tests/reports/unit/unit_test_report_20260321_015117.md` — 18/18 PASS (includes `unit_feature_evaluator`, `unit_watchdog`, EventBus, features, CenterCommunication, lifecycle).

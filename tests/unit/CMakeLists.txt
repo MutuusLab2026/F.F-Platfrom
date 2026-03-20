@@ -80,10 +80,10 @@ add_sqa_unit_test(
 target_link_libraries(unit_lifecycle_mgr PRIVATE LifeCycleManagerLib)
 
 add_sqa_unit_test(
-    unit_feature_controller
-    ${CMAKE_CURRENT_SOURCE_DIR}/Platform/lifecyclemgr/FeatureControllerTest.cpp
+    unit_watchdog
+    ${CMAKE_CURRENT_SOURCE_DIR}/Platform/lifecyclemgr/WatchDogTest.cpp
 )
-target_link_libraries(unit_feature_controller PRIVATE LifeCycleManagerLib)
+target_link_libraries(unit_watchdog PRIVATE LifeCycleManagerLib)
 
 add_sqa_unit_test(
     unit_adas_feature

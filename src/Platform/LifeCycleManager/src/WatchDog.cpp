@@ -1,4 +1,4 @@
-#include "LifeCycleManager/FeatureController.h"
+#include "LifeCycleManager/WatchDog.h"
 #include "FeatureCommunication/EventBus/EventBusProxy.h"
 #include "FeatureCommunication/EventBus/EventId.h"
 
@@ -9,13 +9,13 @@
 
 namespace sdv::platform::lifecyclemgr {
 
-FeatureController::FeatureController(EventBusInterface& eventBus)
-    : Feature("FeatureController", eventBus)
+WatchDog::WatchDog(EventBusInterface& eventBus)
+    : Feature("WatchDog", eventBus)
     , lastEventTime_(std::chrono::steady_clock::now())
     , checkIntervalSeconds_(3)
     , timeoutSeconds_(10) {}
 
-void FeatureController::execute() {
+void WatchDog::execute() {
     log(LogLevel::info, "monitoring started");
 
     auto lastCheckTime = std::chrono::steady_clock::now();
@@ -44,7 +44,7 @@ void FeatureController::execute() {
     }
 }
 
-void FeatureController::analyzeEvent(const Event& event) {
+void WatchDog::analyzeEvent(const Event& event) {
     lastEventTime_ = std::chrono::steady_clock::now();
     int id = static_cast<int>(event.getEventId());
     eventCounts_[id]++;
@@ -71,7 +71,7 @@ void FeatureController::analyzeEvent(const Event& event) {
     }
 }
 
-void FeatureController::logFlagEvent(const Event& event) {
+void WatchDog::logFlagEvent(const Event& event) {
     EventId eid = event.getEventId();
     std::string action;
 
@@ -86,7 +86,7 @@ void FeatureController::logFlagEvent(const Event& event) {
     log(LogLevel::info, "[FLAG] " + action + " -> " + event.getMessage());
 }
 
-void FeatureController::checkHealth() {
+void WatchDog::checkHealth() {
     auto now = std::chrono::steady_clock::now();
     auto silentSeconds = std::chrono::duration_cast<std::chrono::seconds>(
         now - lastEventTime_).count();
@@ -119,6 +119,6 @@ int main(int argc, char* argv[]) {
     signal(SIGINT, sdv::platform::lifecyclemgr::Feature::signalHandler);
 
     sdv::platform::communications::eventbus::EventBusProxy proxy(address);
-    sdv::platform::lifecyclemgr::FeatureController controller(proxy);
-    return controller.run();
+    sdv::platform::lifecyclemgr::WatchDog watchDog(proxy);
+    return watchDog.run();
 }

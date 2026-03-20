@@ -7,9 +7,9 @@
 
 namespace sdv::platform::lifecyclemgr {
 
-class FeatureController : public Feature {
+class WatchDog : public Feature {
 public:
-    FeatureController(EventBusInterface& eventBus);
+    WatchDog(EventBusInterface& eventBus);
 
 protected:
     void execute() override;

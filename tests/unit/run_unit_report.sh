@@ -26,7 +26,7 @@ PUBLIC_HEADERS=(
   "${ROOT_DIR}/src/Platform/LifeCycleManager/include/LifeCycleManager/LogData.h"
   "${ROOT_DIR}/src/Platform/LifeCycleManager/include/LifeCycleManager/LifeCycleMgr.h"
   "${ROOT_DIR}/src/Platform/LifeCycleManager/include/LifeCycleManager/FeatureEvaluator.h"
-  "${ROOT_DIR}/src/Platform/LifeCycleManager/include/LifeCycleManager/FeatureController.h"
+  "${ROOT_DIR}/src/Platform/LifeCycleManager/include/LifeCycleManager/WatchDog.h"
   "${ROOT_DIR}/src/Platform/CenterCommunication/include/CenterCommunication/Signal.h"
   "${ROOT_DIR}/src/Platform/CenterCommunication/include/CenterCommunication/SignalReceiver.h"
   "${ROOT_DIR}/src/Platform/CenterCommunication/include/CenterCommunication/SignalSender.h"
@@ -47,7 +47,7 @@ TEST_BINS=(
   unit_log_data
   unit_lifecycle_mgr
   unit_feature_evaluator
-  unit_feature_controller
+  unit_watchdog
   unit_signal
   unit_signal_receiver
   unit_signal_sender
@@ -93,7 +93,7 @@ gcov tests/unit/CMakeFiles/unit_flag.dir/Platform/lifecyclemgr/FlagTest.cpp.o >>
 gcov tests/unit/CMakeFiles/unit_log_data.dir/Platform/lifecyclemgr/LogDataTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
 gcov tests/unit/CMakeFiles/unit_lifecycle_mgr.dir/Platform/lifecyclemgr/LifeCycleMgrTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
 gcov tests/unit/CMakeFiles/unit_feature_evaluator.dir/Platform/lifecyclemgr/FeatureEvaluatorTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
-gcov tests/unit/CMakeFiles/unit_feature_controller.dir/Platform/lifecyclemgr/FeatureControllerTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
+gcov tests/unit/CMakeFiles/unit_watchdog.dir/Platform/lifecyclemgr/WatchDogTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
 gcov tests/unit/CMakeFiles/unit_signal.dir/Platform/centercommunication/SignalTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
 gcov tests/unit/CMakeFiles/unit_signal_receiver.dir/Platform/centercommunication/SignalReceiverTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
 gcov tests/unit/CMakeFiles/unit_signal_sender.dir/Platform/centercommunication/SignalSenderTest.cpp.o >>"${RAW_COV_FILE}" 2>/dev/null || true
@@ -199,8 +199,8 @@ cpp_to_header = {
         root / "src/Platform/LifeCycleManager/include/LifeCycleManager/LifeCycleMgr.h",
     "src/Platform/LifeCycleManager/src/FeatureEvaluator.cpp":
         root / "src/Platform/LifeCycleManager/include/LifeCycleManager/FeatureEvaluator.h",
-    "src/Platform/LifeCycleManager/src/FeatureController.cpp":
-        root / "src/Platform/LifeCycleManager/include/LifeCycleManager/FeatureController.h",
+    "src/Platform/LifeCycleManager/src/WatchDog.cpp":
+        root / "src/Platform/LifeCycleManager/include/LifeCycleManager/WatchDog.h",
     "src/Platform/CenterCommunication/src/Signal.cpp":
         root / "src/Platform/CenterCommunication/include/CenterCommunication/Signal.h",
     "src/Platform/CenterCommunication/src/SignalReceiver.cpp":
@@ -245,8 +245,8 @@ cpp_to_tests = {
     "src/Platform/LifeCycleManager/src/FeatureEvaluator.cpp": [
         root / "tests/unit/Platform/lifecyclemgr/FeatureEvaluatorTest.cpp"
     ],
-    "src/Platform/LifeCycleManager/src/FeatureController.cpp": [
-        root / "tests/unit/Platform/lifecyclemgr/FeatureControllerTest.cpp"
+    "src/Platform/LifeCycleManager/src/WatchDog.cpp": [
+        root / "tests/unit/Platform/lifecyclemgr/WatchDogTest.cpp"
     ],
     "src/Platform/CenterCommunication/src/Signal.cpp": [
         root / "tests/unit/Platform/centercommunication/SignalTest.cpp"
@@ -412,6 +412,7 @@ PY
   echo
   if [[ "${fail_count}" -eq 0 ]]; then
     echo "- All unit tests passed."
+    echo "- Exception-oriented coverage (examples): \`FeatureEvaluatorTest\` (propagated throws from \`sendEvent\` / \`getEventQueue\`, \`sendEvent\` returning \`false\`, missing inbound path, invalid command lines); \`WatchDogTest\` (unknown/silent health / propagated queue errors / FLAG and KILL events)."
   else
     echo "- Failed tests: ${failed_tests[*]}"
   fi

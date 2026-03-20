@@ -72,6 +72,33 @@ Feature 목록은 하드코딩하지 않고 설정 파일에서 읽어온다.
 현재는 **컨셉 증명(PoC)** 단계이다.
 핵심 구조와 인터페이스를 먼저 잡고, 이후 점진적으로 기능을 확장한다.
 
+## Communication Strategy
+
+플랫폼 내부 통신 방식을 단순하게 유지한다. 혼란을 방지하기 위해 최소한의 통신 메커니즘만 사용한다.
+
+| 통신 방식 | 용도 | 참여자 |
+|----------|------|--------|
+| **EventBus (gRPC)** | Feature 간 내부 통신, Flag 제어 | Feature들, FeatureEvaluator, WatchDog |
+| **파일 (cmd)** | Daemon ↔ Feature 데이터 전달 | SignalReceiver ↔ FeatureEvaluator ↔ SignalSender |
+| **HTTP** | 외부 Control Center 연동 | SignalReceiver, SignalSender, DataCollector |
+
+### FeatureEvaluator의 위치
+
+FeatureEvaluator는 외부 신호를 수신(파일)하여 내부 EventBus로 flag on/off, kill switch를 전송하는 **경계점(bridge)** 역할이다.
+Feature를 상속받아 EventBus에 연결되며, LifeCycleMgr가 feature 타입으로 관리한다.
+
+### SignalReceiver/SignalSender/DataCollector는 Feature가 아니다
+
+이 컴포넌트들은 외부 시스템과 통신하는 **인프라 Daemon**이다.
+EventBus와 무관하므로 Feature를 상속받지 않으며, LifeCycleMgr가 communication 타입으로 관리한다.
+
+> **KillSwitch 실시간성 제약**
+> 현재 EventBus는 폴링 기반(1~2초 주기)이므로, KillSwitch 등 긴급 명령의 즉시 전달이 보장되지 않는다.
+> 외부 센터 경유 경로(HTTP → 파일 → EventBus)의 총 지연은 최대 7초에 달할 수 있다.
+> 단, 외부 센터 명령은 네트워크 지연이 이미 포함되어 있으므로 프로토타입에서는 수용 가능하다.
+> 진짜 긴급 상황은 LifeCycleMgr가 SIGTERM/SIGKILL로 프로세스를 직접 종료할 수 있다.
+> DDS 교체 시 QoS 우선순위 기능으로 이 지연 문제가 해결될 예정이다.
+
 ## Component Responsibilities
 
 | Component | Responsibility |
@@ -81,8 +108,8 @@ Feature 목록은 하드코딩하지 않고 설정 파일에서 읽어온다.
 | **EventBusInterface** | Event-Bus 추상화 인터페이스. 구현체 교체 가능. |
 | **EventBusHost** | 현재 gRPC 기반 Event-Bus 서버 (교체 대상). `FeatureCommunication/EventBus/` |
 | **EventBusProxy** | 현재 gRPC 기반 Event-Bus 클라이언트 (교체 대상). `FeatureCommunication/EventBus/` |
-| **FeatureController** | Feature로서 EventBus를 통해 시스템 건강 상태 감시 및 Flag 제어 이벤트 기록. |
-| **FeatureEvaluator** | Daemon. SignalReceiver로부터 신호 수신 → EventBus로 flag on/off, kill switch 전송. |
+| **WatchDog** | Feature로서 EventBus 이벤트를 감시하는 순수 감시자. 이상 탐지, 로깅 담당. |
+| **FeatureEvaluator** | Feature 상속. SignalReceiver로부터 파일로 신호 수신 → EventBus로 flag on/off, kill switch 직접 전송. |
 | **Signal** | SignalReceiver/SignalSender 부모 클래스. HTTP 프로토콜 추상화 + SignalData 엔티티. |
 | **SignalReceiver** | Signal 상속. 외부 센터 → 인바운드 신호 수신. `CenterCommunication/` |
 | **SignalSender** | Signal 상속. 아웃바운드 warning/status → 외부 센터 전송. `CenterCommunication/` |
