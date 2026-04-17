@@ -33,28 +33,43 @@ NavigationFeature::NavigationFeature(EventBusInterface& eventBus)
     : Feature("NavigationFeature", eventBus) {}
 
 void NavigationFeature::execute() {
-    for (int i = 0; i < broadcastCount_ && !isStopRequested(); i++) {
-        log(LogLevel::info, "=== " + std::to_string(i + 1) + "회차 정보 브로드캐스트 ===");
+    log(LogLevel::info, "내비게이션 대기 중 — FLAG_ON 수신 시 브로드캐스트 시작");
 
-        log(LogLevel::info, std::string("차량 위치 전송: ") + locations[i]);
-        if (!eventBus_.sendEvent(Event(EventId::VehicleLocationUpdate, locations[i]))) {
-            log(LogLevel::warn, "차량 위치 이벤트 전송 실패");
+    while (!isStopRequested()) {
+        pollEvents();
+
+        if (!flag_.isEnabled()) {
+            std::this_thread::sleep_for(std::chrono::seconds(1));
+            continue;
         }
 
-        log(LogLevel::info, std::string("도로 정보 전송: ") + roadInfos[i]);
-        if (!eventBus_.sendEvent(Event(EventId::RoadInfoUpdate, roadInfos[i]))) {
-            log(LogLevel::warn, "도로 정보 이벤트 전송 실패");
+        log(LogLevel::info, "FLAG ON — 브로드캐스트 시작");
+
+        for (int i = 0; i < broadcastCount_ && !isStopRequested() && flag_.isEnabled(); i++) {
+            log(LogLevel::info, "=== " + std::to_string(i + 1) + "회차 정보 브로드캐스트 ===");
+
+            log(LogLevel::info, std::string("차량 위치 전송: ") + locations[i]);
+            if (!eventBus_.sendEvent(Event(EventId::VehicleLocationUpdate, locations[i]))) {
+                log(LogLevel::warn, "차량 위치 이벤트 전송 실패");
+            }
+
+            log(LogLevel::info, std::string("도로 정보 전송: ") + roadInfos[i]);
+            if (!eventBus_.sendEvent(Event(EventId::RoadInfoUpdate, roadInfos[i]))) {
+                log(LogLevel::warn, "도로 정보 이벤트 전송 실패");
+            }
+
+            if (i < broadcastCount_ - 1) {
+                for (int s = 0; s < 5 && !isStopRequested() && flag_.isEnabled(); s++) {
+                    pollEvents();
+                    std::this_thread::sleep_for(std::chrono::seconds(1));
+                }
+            }
         }
 
-        if (i < broadcastCount_ - 1) {
-            std::this_thread::sleep_for(std::chrono::seconds(5));
+        if (!isStopRequested()) {
+            log(LogLevel::info, "브로드캐스트 완료 — FLAG_OFF 후 다시 FLAG_ON 시 재시작");
+            flag_.disable();
         }
-    }
-
-    std::this_thread::sleep_for(std::chrono::seconds(2));
-    log(LogLevel::info, "운행 종료. 시스템 종료 요청");
-    if (!eventBus_.sendEvent(Event(EventId::QuitTheSystem, "Navigation: 운행 종료"))) {
-        log(LogLevel::error, "시스템 종료 이벤트 전송 실패");
     }
 }
 

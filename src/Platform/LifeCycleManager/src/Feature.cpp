@@ -40,19 +40,14 @@ Feature::~Feature() {
 }
 
 int Feature::run() {
-    if (!flag_.isEnabled()) {
-        log(LogLevel::warn, "Flag is OFF. Feature will not start.");
-        return 0;
-    }
-
     componentId_ = eventBus_.registerComponent();
     if (componentId_ <= 0) {
         log(LogLevel::error, "EventBus registration failed. Terminating.");
         return 1;
     }
-    log(LogLevel::info, "started (ID:" + std::to_string(componentId_) +
+    log(LogLevel::info, "registered (ID:" + std::to_string(componentId_) +
         ", PID:" + std::to_string(getpid()) +
-        ", Flag:ON)");
+        ") — FLAG_ON 대기 중");
 
     execute();
 

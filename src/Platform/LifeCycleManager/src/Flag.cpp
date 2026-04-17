@@ -4,7 +4,7 @@ namespace sdv::platform::lifecyclemgr {
 
 Flag::Flag(const std::string& featureName)
     : featureName_(featureName)
-    , enabled_(true) {}
+    , enabled_(false) {}
 
 void Flag::enable() {
     enabled_ = true;
