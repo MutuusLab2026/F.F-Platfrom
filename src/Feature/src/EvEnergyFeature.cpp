@@ -17,13 +17,24 @@ EvEnergyFeature::EvEnergyFeature(EventBusInterface& eventBus)
 
 void EvEnergyFeature::execute() {
     log(LogLevel::info, "EV 에너지 모니터링 대기 중 — FLAG_ON 수신 시 활성화");
+    int idleCount = 0;
 
     while (!isStopRequested()) {
         std::this_thread::sleep_for(std::chrono::seconds(1));
 
         auto events = pollEvents();
 
-        if (!flag_.isEnabled()) continue;
+        if (!flag_.isEnabled()) {
+            if (++idleCount % 3 == 0) {
+                log(LogLevel::info, "[IDLE] Flag OFF — 이벤트 수신 대기 중 (" + std::to_string(idleCount) + "s)");
+            }
+            continue;
+        }
+        idleCount = 0;
+
+        if (events.empty()) {
+            log(LogLevel::info, "[ACTIVE] Flag ON — 배터리: " + std::to_string(battery_) + "% | Navigation 이벤트 대기 중");
+        }
 
         for (const auto& event : events) {
             switch (event.getEventId()) {

@@ -36,6 +36,8 @@ std::string LifeCycleMgr::resolveExecPath(const std::string& execName) {
 }
 
 bool LifeCycleMgr::loadConfig(const std::string& configPath) {
+    configPath_ = configPath;
+
     std::ifstream file(configPath);
     if (!file.is_open()) {
         std::cerr << "[LifeCycleMgr] Failed to open config: " << configPath << std::endl;
@@ -79,12 +81,12 @@ bool LifeCycleMgr::loadConfig(const std::string& configPath) {
     return true;
 }
 
-void LifeCycleMgr::spawnProcess(const std::string& execName) {
+void LifeCycleMgr::spawnProcess(const std::string& execName, const std::string& arg) {
     std::string execPath = resolveExecPath(execName);
 
     pid_t pid = fork();
     if (pid == 0) {
-        execl(execPath.c_str(), execName.c_str(), address_.c_str(), nullptr);
+        execl(execPath.c_str(), execName.c_str(), arg.c_str(), nullptr);
         std::cerr << "Failed to exec " << execPath << std::endl;
         _exit(1);
     } else if (pid > 0) {
@@ -169,12 +171,13 @@ void LifeCycleMgr::start() {
     std::cout << "==========================================" << std::endl;
 
     for (auto& c : communications_) {
-        spawnProcess(c.execName);
+        std::string arg = (c.execName == "Signal") ? configPath_ : address_;
+        spawnProcess(c.execName, arg);
         std::this_thread::sleep_for(std::chrono::seconds(1));
     }
 
     for (auto& f : features_) {
-        spawnProcess(f.execName);
+        spawnProcess(f.execName, address_);
         std::this_thread::sleep_for(std::chrono::milliseconds(500));
     }
     std::cout << std::endl;
@@ -202,7 +205,8 @@ void LifeCycleMgr::monitor() {
                           << " (PID:" << c.pid << ") died. Restarting..."
                           << std::endl;
                 c.pid = -1;
-                spawnProcess(c.execName);
+                std::string arg = (c.execName == "Signal") ? configPath_ : address_;
+                spawnProcess(c.execName, arg);
             } else {
                 std::cout << "[LifeCycleMgr]   [comm] " << c.execName
                           << " (PID:" << c.pid << ") : "

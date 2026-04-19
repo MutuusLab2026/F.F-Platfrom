@@ -25,11 +25,12 @@ private:
 
     void cleanLogDirectory();
     void killExistingProcesses();
-    void spawnProcess(const std::string& execName);
+    void spawnProcess(const std::string& execName, const std::string& arg);
     void terminateWithTimeout(std::vector<ProcessInfo>& list, const std::string& label);
     std::string resolveExecPath(const std::string& execName);
 
     std::string address_;
+    std::string configPath_;
     std::vector<ProcessInfo> communications_;
     std::vector<ProcessInfo> features_;
 };

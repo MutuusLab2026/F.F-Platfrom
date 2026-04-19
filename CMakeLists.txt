@@ -17,9 +17,10 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 add_compile_options(-Wall -Wextra -Wpedantic)
 
+add_subdirectory(third_party/unleash)
 add_subdirectory(src/Platform)
 add_subdirectory(src/Feature)
-add_subdirectory(tests)
+
 
 add_executable(SdvPlatform src/Platform/LifeCycleManager/src/LifeCycleMgr.cpp)
 target_include_directories(SdvPlatform PRIVATE src/Platform/LifeCycleManager/include)
@@ -36,8 +37,5 @@ target_link_libraries(FeatureEvaluator PRIVATE LifeCycleManagerLib)
 add_executable(DataCollector src/Platform/CenterCommunication/src/DataCollector.cpp)
 target_link_libraries(DataCollector PRIVATE CenterCommunicationLib)
 
-add_executable(SignalReceiver src/Platform/CenterCommunication/src/SignalReceiver.cpp)
-target_link_libraries(SignalReceiver PRIVATE CenterCommunicationLib)
-
-add_executable(SignalSender src/Platform/CenterCommunication/src/SignalSender.cpp)
-target_link_libraries(SignalSender PRIVATE CenterCommunicationLib)
+add_executable(Signal src/Platform/CenterCommunication/src/Signal.cpp)
+target_link_libraries(Signal PRIVATE CenterCommunicationLib unleash_sdk)

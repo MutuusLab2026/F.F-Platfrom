@@ -1,11 +1,17 @@
 # SDV Feature Flag Platform - Architecture & Vision
 
+## Deployment Target
+
+이 플랫폼은 **차량 HPC(High Performance Computer)**의 Linux 위에서 동작하는 **차량용 소프트웨어 플랫폼**이다.
+차량 OS 위에는 플랫폼 구성요소만 존재해야 하며, **테스트 프로그램, 관리 UI, 외부 서버 등은 차량 내부에서 실행하지 않는다.**
+외부 시스템(Control-Plane, Unleash 서버, Web UI 등)은 반드시 **별도의 OS 환경**(Docker, 클라우드, 다른 머신)에서 운영한다.
+
 ## Requirements
 
-- **OS**: Linux
+- **OS**: Linux (차량 HPC)
 - **Compiler**: GCC 7+ 또는 Clang 5+ (C++17 지원)
 - **Build system**: CMake 3.16+
-- **Dependencies**: gRPC, Protobuf
+- **Dependencies**: gRPC, Protobuf, libcurl, nlohmann_json, Unleash C++ SDK
 
 ## Build
 
@@ -79,18 +85,24 @@ Feature 목록은 하드코딩하지 않고 설정 파일에서 읽어온다.
 | 통신 방식 | 용도 | 참여자 |
 |----------|------|--------|
 | **EventBus (gRPC)** | Feature 간 내부 통신, Flag 제어 | Feature들, FeatureEvaluator, WatchDog |
-| **파일 (cmd)** | Daemon ↔ Feature 데이터 전달 | SignalReceiver ↔ FeatureEvaluator ↔ SignalSender |
-| **HTTP** | 외부 Control Center 연동 | SignalReceiver, SignalSender, DataCollector |
+| **파일 (cmd)** | Daemon ↔ Feature 데이터 전달 | Signal ↔ FeatureEvaluator |
+| **HTTP (Unleash SDK)** | 외부 Unleash 서버와 Feature Flag 동기화 | Signal (차량) ↔ Unleash Server (외부) |
 
 ### FeatureEvaluator의 위치
 
 FeatureEvaluator는 외부 신호를 수신(파일)하여 내부 EventBus로 flag on/off, kill switch를 전송하는 **경계점(bridge)** 역할이다.
 Feature를 상속받아 EventBus에 연결되며, LifeCycleMgr가 feature 타입으로 관리한다.
 
-### SignalReceiver/SignalSender/DataCollector는 Feature가 아니다
+### Signal/DataCollector는 Feature가 아니다
 
 이 컴포넌트들은 외부 시스템과 통신하는 **인프라 Daemon**이다.
 EventBus와 무관하므로 Feature를 상속받지 않으며, LifeCycleMgr가 communication 타입으로 관리한다.
+
+### Signal 데몬과 Unleash 서버
+
+Signal 데몬은 Unleash C++ SDK를 래핑하여, 외부 Unleash 서버에 HTTP로 toggle 상태를 폴링(15초)하고 metrics를 전송(60초)한다.
+toggle 상태 변경이 감지되면 기존 inbound 파일 포맷(`FLAG_ON:FeatureName:on`)으로 기록하여 FeatureEvaluator가 처리한다.
+**Unleash 서버 및 Web UI는 차량 외부 시스템(Docker 등)에서 운영**하며, 차량 HPC에는 Signal 데몬만 존재한다.
 
 > **KillSwitch 실시간성 제약**
 > 현재 EventBus는 폴링 기반(1~2초 주기)이므로, KillSwitch 등 긴급 명령의 즉시 전달이 보장되지 않는다.
@@ -109,10 +121,8 @@ EventBus와 무관하므로 Feature를 상속받지 않으며, LifeCycleMgr가 c
 | **EventBusHost** | 현재 gRPC 기반 Event-Bus 서버 (교체 대상). `FeatureCommunication/EventBus/` |
 | **EventBusProxy** | 현재 gRPC 기반 Event-Bus 클라이언트 (교체 대상). `FeatureCommunication/EventBus/` |
 | **WatchDog** | Feature로서 EventBus 이벤트를 감시하는 순수 감시자. 이상 탐지, 로깅 담당. |
-| **FeatureEvaluator** | Feature 상속. SignalReceiver로부터 파일로 신호 수신 → EventBus로 flag on/off, kill switch 직접 전송. |
-| **Signal** | SignalReceiver/SignalSender 부모 클래스. HTTP 프로토콜 추상화 + SignalData 엔티티. |
-| **SignalReceiver** | Signal 상속. 외부 센터 → 인바운드 신호 수신. `CenterCommunication/` |
-| **SignalSender** | Signal 상속. 아웃바운드 warning/status → 외부 센터 전송. `CenterCommunication/` |
+| **FeatureEvaluator** | Feature 상속. Signal로부터 파일로 신호 수신 → EventBus로 flag on/off, kill switch 직접 전송. |
+| **Signal** | Unleash SDK 래핑 데몬. 외부 Unleash 서버와 toggle 동기화 + inbound/outbound 파일 I/O. `CenterCommunication/` |
 | **DataCollector** | Daemon. Feature 로그 파일 수집 및 센터 전송. `CenterCommunication/` |
 
 ## Future Feature Flag Capabilities
@@ -169,3 +179,7 @@ src/Feature/                        → sdv::feature
 > 일반적인 IDE 도구 관례에 따라 **소문자**로 시작한다.
 > 반면 소스 코드 내부의 서브 디렉토리(`src/Platform/FeatureCommunication/EventBus/` 등)는
 > 네임스페이스와 일치시키기 위해 **PascalCase**를 사용한다.
+
+## 주요 결정 기록
+
+아키텍처·정책에서 내린 **주요 결정**(날짜·근거·영향)은 [Decisions.md](./Decisions.md)에 누적한다.

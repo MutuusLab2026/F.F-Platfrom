@@ -34,19 +34,24 @@ NavigationFeature::NavigationFeature(EventBusInterface& eventBus)
 
 void NavigationFeature::execute() {
     log(LogLevel::info, "내비게이션 대기 중 — FLAG_ON 수신 시 브로드캐스트 시작");
+    int idleCount = 0;
 
     while (!isStopRequested()) {
         pollEvents();
 
         if (!flag_.isEnabled()) {
+            if (++idleCount % 3 == 0) {
+                log(LogLevel::info, "[IDLE] Flag OFF — 브로드캐스트 대기 중 (" + std::to_string(idleCount) + "s)");
+            }
             std::this_thread::sleep_for(std::chrono::seconds(1));
             continue;
         }
+        idleCount = 0;
 
-        log(LogLevel::info, "FLAG ON — 브로드캐스트 시작");
+        log(LogLevel::info, ">>> FLAG ON 수신 — 브로드캐스트 시작 <<<");
 
         for (int i = 0; i < broadcastCount_ && !isStopRequested() && flag_.isEnabled(); i++) {
-            log(LogLevel::info, "=== " + std::to_string(i + 1) + "회차 정보 브로드캐스트 ===");
+            log(LogLevel::info, "=== " + std::to_string(i + 1) + "/" + std::to_string(broadcastCount_) + "회차 정보 브로드캐스트 ===");
 
             log(LogLevel::info, std::string("차량 위치 전송: ") + locations[i]);
             if (!eventBus_.sendEvent(Event(EventId::VehicleLocationUpdate, locations[i]))) {
@@ -59,7 +64,7 @@ void NavigationFeature::execute() {
             }
 
             if (i < broadcastCount_ - 1) {
-                for (int s = 0; s < 5 && !isStopRequested() && flag_.isEnabled(); s++) {
+                for (int s = 0; s < 3 && !isStopRequested() && flag_.isEnabled(); s++) {
                     pollEvents();
                     std::this_thread::sleep_for(std::chrono::seconds(1));
                 }

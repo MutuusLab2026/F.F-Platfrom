@@ -24,7 +24,7 @@ void FeatureEvaluator::execute() {
     while (!isStopRequested()) {
         processSignals();
         pollEvents();
-        std::this_thread::sleep_for(std::chrono::seconds(2));
+        std::this_thread::sleep_for(std::chrono::seconds(1));
     }
 }
 

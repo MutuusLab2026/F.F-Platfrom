@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SDV Feature Flag Test UI</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            padding: 24px 32px;
+            border-bottom: 1px solid #475569;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        header h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: #f8fafc;
+        }
+
+        header .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+        header .status .dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: #ef4444;
+        }
+
+        header .status .dot.connected { background: #22c55e; }
+
+        .container {
+            max-width: 960px;
+            margin: 32px auto;
+            padding: 0 24px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #64748b;
+            margin-bottom: 16px;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+            margin-bottom: 40px;
+        }
+
+        .feature-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 20px;
+            transition: border-color 0.2s;
+        }
+
+        .feature-card:hover { border-color: #475569; }
+
+        .feature-card .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .feature-card .name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #f1f5f9;
+        }
+
+        .toggle {
+            position: relative;
+            width: 48px; height: 26px;
+            cursor: pointer;
+        }
+
+        .toggle input { opacity: 0; width: 0; height: 0; }
+
+        .toggle .slider {
+            position: absolute;
+            inset: 0;
+            background: #475569;
+            border-radius: 13px;
+            transition: background 0.3s;
+        }
+
+        .toggle .slider::before {
+            content: '';
+            position: absolute;
+            width: 20px; height: 20px;
+            left: 3px; bottom: 3px;
+            background: #e2e8f0;
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+
+        .toggle input:checked + .slider { background: #3b82f6; }
+        .toggle input:checked + .slider::before { transform: translateX(22px); }
+
+        .feature-card .badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge.on { background: rgba(34,197,94,0.15); color: #4ade80; }
+        .badge.off { background: rgba(239,68,68,0.15); color: #f87171; }
+
+        .scenario-section {
+            margin-bottom: 40px;
+        }
+
+        .scenario-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 12px;
+        }
+
+        .scenario-card h3 {
+            font-size: 15px;
+            font-weight: 600;
+            color: #f1f5f9;
+            margin-bottom: 8px;
+        }
+
+        .scenario-card p {
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 8px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover { opacity: 0.85; }
+        .btn:active { transform: translateY(1px); filter: brightness(0.8); }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .btn.loading {
+            position: relative;
+            pointer-events: none;
+            animation: btnPulse 0.8s ease-in-out infinite;
+        }
+        .btn.loading::after {
+            content: '';
+            display: inline-block;
+            width: 10px; height: 10px;
+            margin-left: 8px;
+            border: 2px solid rgba(255,255,255,0.4);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: btnSpin 0.6s linear infinite;
+            vertical-align: -2px;
+        }
+        @keyframes btnSpin { to { transform: rotate(360deg); } }
+        @keyframes btnPulse {
+            0%, 100% { filter: brightness(1.0); }
+            50%      { filter: brightness(1.25); }
+        }
+
+        .btn.flash-success { animation: flashSuccess 0.6s ease-out; }
+        @keyframes flashSuccess {
+            0%   { box-shadow: 0 0 0 0 rgba(34,197,94,0.8); }
+            100% { box-shadow: 0 0 0 12px rgba(34,197,94,0); }
+        }
+
+        .btn-primary { background: #3b82f6; color: #fff; }
+        .btn-danger  { background: #ef4444; color: #fff; }
+        .btn-success { background: #22c55e; color: #fff; }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #475569;
+            color: #94a3b8;
+        }
+        .btn-outline.loading { background: #334155; color: #f1f5f9; }
+
+        .log-section {
+            margin-bottom: 40px;
+        }
+
+        .log-box {
+            background: #0c0f1a;
+            border: 1px solid #1e293b;
+            border-radius: 12px;
+            padding: 16px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Cascadia Code', 'Fira Code', monospace;
+            font-size: 12px;
+            line-height: 1.8;
+        }
+
+        .log-box .entry { color: #64748b; }
+        .log-box .entry.info { color: #38bdf8; }
+        .log-box .entry.success { color: #4ade80; }
+        .log-box .entry.error { color: #f87171; }
+        .log-box .entry .time { color: #475569; margin-right: 8px; }
+
+        .btn-group { display: flex; gap: 8px; }
+
+        .live-logs {
+            margin-bottom: 40px;
+        }
+
+        .log-tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 0;
+        }
+
+        .log-tab {
+            padding: 8px 16px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-bottom: none;
+            border-radius: 8px 8px 0 0;
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .log-tab.active {
+            background: #0c0f1a;
+            color: #38bdf8;
+            border-color: #38bdf8;
+            border-bottom: 1px solid #0c0f1a;
+            position: relative;
+            z-index: 1;
+        }
+
+        .log-tab .tab-dot {
+            display: inline-block;
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .log-tab .tab-dot.idle { background: #475569; }
+        .log-tab .tab-dot.active-dot { background: #22c55e; animation: pulse 2s infinite; }
+        .log-tab .tab-dot.changed { background: #f59e0b; animation: pulse 1s infinite; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .live-log-box {
+            background: #0c0f1a;
+            border: 1px solid #1e293b;
+            border-radius: 0 12px 12px 12px;
+            padding: 16px;
+            height: 320px;
+            overflow-y: auto;
+            font-family: 'Cascadia Code', 'Fira Code', monospace;
+            font-size: 11.5px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-break: break-all;
+            position: relative;
+            margin-top: -1px;
+        }
+
+        .live-log-box .log-line { color: #94a3b8; }
+        .live-log-box .log-line.flag-on { color: #4ade80; font-weight: 600; }
+        .live-log-box .log-line.flag-off { color: #f87171; }
+        .live-log-box .log-line.event { color: #38bdf8; }
+        .live-log-box .log-line.warn { color: #f59e0b; }
+        .live-log-box .log-line.registered { color: #a78bfa; }
+
+        .live-log-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+        }
+
+        .live-log-controls .refresh-info {
+            font-size: 11px;
+            color: #475569;
+        }
+
+        .live-log-controls .auto-scroll-label {
+            font-size: 11px;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>SDV Feature Flag Test UI</h1>
+        <div class="status">
+            <div class="dot" id="serverDot"></div>
+            <span id="serverStatus">Connecting...</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="section-title">Feature Toggles</div>
+        <div class="card-grid" id="featureGrid"></div>
+
+        <div class="scenario-section">
+            <div class="section-title">Test Scenarios</div>
+
+            <div class="scenario-card">
+                <h3>Scenario 1: Kill Switch</h3>
+                <p>NavigationFeature를 즉시 OFF하여 AdasFeature, EvEnergyFeature로의 위치/도로 정보 공급을 차단합니다.</p>
+                <div class="btn-group">
+                    <button class="btn btn-danger" onclick="runScenario('nav-off', this)">Kill Switch: Navigation OFF</button>
+                    <button class="btn btn-success" onclick="runScenario('nav-on', this)">복구: Navigation ON</button>
+                </div>
+            </div>
+
+            <div class="scenario-card">
+                <h3>Scenario 2: All Features ON</h3>
+                <p>모든 Feature를 활성화하여 정상 동작 상태를 확인합니다.</p>
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="runScenario('all-on', this)">전체 ON</button>
+                    <button class="btn btn-outline" onclick="runScenario('all-off', this)">전체 OFF</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="live-logs">
+            <div class="section-title">Vehicle HPC Live Logs</div>
+            <div class="log-tabs" id="logTabs"></div>
+            <div class="live-log-box" id="liveLogBox"></div>
+            <div class="live-log-controls">
+                <span class="refresh-info" id="refreshInfo">2초 간격 자동 갱신</span>
+                <label class="auto-scroll-label">
+                    <input type="checkbox" id="autoScroll" checked> Auto-scroll
+                </label>
+            </div>
+        </div>
+
+        <div class="log-section">
+            <div class="section-title">Activity Log</div>
+            <div class="log-box" id="logBox"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        const ADMIN_TOKEN = '*:*.admin-secret-token';
+        const PROJECT = 'default';
+        const ENVIRONMENT = 'development';
+
+        const FEATURES = [
+            'NavigationFeature',
+            'AdasFeature',
+            'EvEnergyFeature'
+        ];
+
+        let featureStates = {};
+
+        function log(msg, level = 'info') {
+            const box = document.getElementById('logBox');
+            const now = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+            const div = document.createElement('div');
+            div.className = `entry ${level}`;
+            div.innerHTML = `<span class="time">[${now}]</span>${msg}`;
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        async function apiCall(method, path, body = null) {
+            const opts = {
+                method,
+                headers: {
+                    'Authorization': ADMIN_TOKEN,
+                    'Content-Type': 'application/json'
+                }
+            };
+            if (body) opts.body = JSON.stringify(body);
+            const res = await fetch(`${API_BASE}${path}`, opts);
+            return res;
+        }
+
+        async function ensureFeatureExists(name) {
+            const check = await apiCall('GET', `/admin/projects/${PROJECT}/features/${name}`);
+            if (check.ok) return true;
+
+            log(`Feature "${name}" 생성 중...`);
+            const res = await apiCall('POST', `/admin/projects/${PROJECT}/features`, {
+                name: name,
+                type: 'release',
+                description: `SDV ${name}`,
+                impressionData: false
+            });
+            if (res.ok) {
+                log(`Feature "${name}" 생성 완료`, 'success');
+                return true;
+            } else {
+                const err = await res.text();
+                log(`Feature "${name}" 생성 실패: ${err}`, 'error');
+                return false;
+            }
+        }
+
+        async function enableFeature(name) {
+            const res = await apiCall(
+                'POST',
+                `/admin/projects/${PROJECT}/features/${name}/environments/${ENVIRONMENT}/on`
+            );
+            if (res.ok) {
+                featureStates[name] = true;
+                log(`${name} → ON`, 'success');
+            } else {
+                const body = await res.text().catch(() => '');
+                log(`${name} ON 실패 (HTTP ${res.status}): ${body.slice(0, 120)}`, 'error');
+            }
+            renderGrid();
+        }
+
+        async function disableFeature(name) {
+            const res = await apiCall(
+                'POST',
+                `/admin/projects/${PROJECT}/features/${name}/environments/${ENVIRONMENT}/off`
+            );
+            if (res.ok) {
+                featureStates[name] = false;
+                log(`${name} → OFF`);
+            } else {
+                const body = await res.text().catch(() => '');
+                log(`${name} OFF 실패 (HTTP ${res.status}): ${body.slice(0, 120)}`, 'error');
+            }
+            renderGrid();
+        }
+
+        async function toggleFeature(name) {
+            if (featureStates[name]) {
+                await disableFeature(name);
+            } else {
+                await enableFeature(name);
+            }
+        }
+
+        async function fetchStates() {
+            const dot = document.getElementById('serverDot');
+            const statusText = document.getElementById('serverStatus');
+
+            try {
+                for (const name of FEATURES) {
+                    await ensureFeatureExists(name);
+                    const res = await apiCall('GET', `/admin/projects/${PROJECT}/features/${name}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        const env = data.environments?.find(e => e.name === ENVIRONMENT);
+                        featureStates[name] = env?.enabled ?? false;
+                    }
+                }
+                dot.classList.add('connected');
+                statusText.textContent = 'Unleash Connected';
+                renderGrid();
+            } catch (err) {
+                dot.classList.remove('connected');
+                statusText.textContent = 'Connection Failed';
+                log(`서버 연결 실패: ${err.message}`, 'error');
+            }
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('featureGrid');
+            grid.innerHTML = '';
+
+            for (const name of FEATURES) {
+                const on = featureStates[name] ?? false;
+                const card = document.createElement('div');
+                card.className = 'feature-card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <span class="name">${name}</span>
+                        <label class="toggle">
+                            <input type="checkbox" ${on ? 'checked' : ''}
+                                   onchange="toggleFeature('${name}')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <span class="badge ${on ? 'on' : 'off'}">${on ? 'ENABLED' : 'DISABLED'}</span>
+                `;
+                grid.appendChild(card);
+            }
+        }
+
+        async function runScenario(type, btn) {
+            log(`시나리오 실행: ${type}`, 'info');
+            const scenarioButtons = document.querySelectorAll('.scenario-section .btn');
+            scenarioButtons.forEach(b => b.disabled = true);
+            if (btn) btn.classList.add('loading');
+            try {
+                switch (type) {
+                    case 'nav-off':
+                        await disableFeature('NavigationFeature');
+                        break;
+                    case 'nav-on':
+                        await enableFeature('NavigationFeature');
+                        break;
+                    case 'all-on':
+                        for (const f of FEATURES) await enableFeature(f);
+                        break;
+                    case 'all-off':
+                        for (const f of FEATURES) await disableFeature(f);
+                        break;
+                }
+                await fetchStates();
+                log('시나리오 완료 (서버 상태 동기화 완료)', 'success');
+                if (btn) {
+                    btn.classList.add('flash-success');
+                    setTimeout(() => btn.classList.remove('flash-success'), 600);
+                }
+            } finally {
+                if (btn) btn.classList.remove('loading');
+                scenarioButtons.forEach(b => b.disabled = false);
+            }
+        }
+
+        const LOG_FILES = [
+            { name: 'Signal', file: 'Signal.log', color: '#f59e0b' },
+            { name: 'FeatureEvaluator', file: 'FeatureEvaluator.log', color: '#a78bfa' },
+            { name: 'NavigationFeature', file: 'NavigationFeature.log', color: '#38bdf8' },
+            { name: 'AdasFeature', file: 'AdasFeature.log', color: '#4ade80' },
+            { name: 'EvEnergyFeature', file: 'EvEnergyFeature.log', color: '#fb923c' },
+            { name: 'WatchDog', file: 'WatchDog.log', color: '#64748b' }
+        ];
+
+        let activeTab = 'NavigationFeature';
+        let logCache = {};
+        let prevLogSizes = {};
+
+        function classifyLine(line) {
+            if (/FLAG_ON/.test(line)) return 'flag-on';
+            if (/FLAG_OFF|disable/.test(line)) return 'flag-off';
+            if (/broadcast|sendEvent|received|수신/.test(line)) return 'event';
+            if (/대기|waiting/i.test(line)) return 'warn';
+            if (/registered|등록/.test(line)) return 'registered';
+            return '';
+        }
+
+        function renderLogTabs() {
+            const container = document.getElementById('logTabs');
+            container.innerHTML = '';
+            for (const lf of LOG_FILES) {
+                const tab = document.createElement('div');
+                tab.className = `log-tab ${lf.name === activeTab ? 'active' : ''}`;
+
+                const changed = logCache[lf.name] && prevLogSizes[lf.name] !== undefined
+                    && logCache[lf.name].length !== prevLogSizes[lf.name];
+                const dotClass = changed ? 'changed' : (logCache[lf.name]?.length > 0 ? 'active-dot' : 'idle');
+
+                tab.innerHTML = `<span class="tab-dot ${dotClass}"></span>${lf.name}`;
+                tab.onclick = () => { activeTab = lf.name; renderLogTabs(); renderLiveLog(); };
+                container.appendChild(tab);
+            }
+        }
+
+        const MAX_LINES = 50;
+        const TAIL_BYTES = 8192;
+
+        function tailLines(text, n) {
+            const lines = text.split('\n').filter(l => l.trim());
+            return lines.slice(-n);
+        }
+
+        function renderLiveLog() {
+            const box = document.getElementById('liveLogBox');
+            const content = logCache[activeTab] || '';
+            const lines = tailLines(content, MAX_LINES);
+
+            box.innerHTML = lines.map(line => {
+                const cls = classifyLine(line);
+                const escaped = line.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                return `<div class="log-line ${cls}">${escaped}</div>`;
+            }).join('');
+
+            if (document.getElementById('autoScroll').checked) {
+                box.scrollTop = box.scrollHeight;
+            }
+        }
+
+        async function pollLogs() {
+            for (const lf of LOG_FILES) {
+                prevLogSizes[lf.name] = logCache[lf.name]?.length;
+            }
+
+            const results = await Promise.allSettled(
+                LOG_FILES.map(lf =>
+                    fetch(`/logs/${lf.file}?t=${Date.now()}`, {
+                        headers: { 'Range': `bytes=-${TAIL_BYTES}` }
+                    })
+                    .then(r => (r.ok || r.status === 206) ? r.text() : '')
+                    .then(text => ({ name: lf.name, text }))
+                )
+            );
+
+            for (const r of results) {
+                if (r.status === 'fulfilled') {
+                    logCache[r.value.name] = r.value.text;
+                }
+            }
+
+            renderLogTabs();
+            renderLiveLog();
+        }
+
+        fetchStates();
+        setInterval(fetchStates, 10000);
+
+        renderLogTabs();
+        pollLogs();
+        setInterval(pollLogs, 2000);
+    </script>
+</body>
+</html>

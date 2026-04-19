@@ -1,8 +1,6 @@
-add_library(CenterCommunicationLib
-    src/Signal.cpp
-)
+add_library(CenterCommunicationLib INTERFACE)
 
 target_include_directories(CenterCommunicationLib
-    PUBLIC
+    INTERFACE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
